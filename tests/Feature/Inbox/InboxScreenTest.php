@@ -3,6 +3,7 @@
 use App\Enums\ConversationStatus;
 use App\Enums\UserRole;
 use App\Filament\App\Pages\Inbox;
+use App\Jobs\MarkConversationRead;
 use App\Jobs\SendMessage;
 use App\Livewire\Inbox\ContactPanel;
 use App\Livewire\Inbox\ConversationList;
@@ -174,7 +175,7 @@ test('an agent from another department cannot assume or open the conversation', 
 });
 
 test('the composer sends text and replies through the thread', function () {
-    Queue::fake([SendMessage::class]);
+    Queue::fake([SendMessage::class, MarkConversationRead::class]);
     asTenant($this->tenant, fn () => $this->waiting->forceFill(['status' => ConversationStatus::Open, 'user_id' => $this->agent->id])->save());
     $quoted = asTenant($this->tenant, fn () => Message::where('wa_message_id', '3EB0IN2')->sole());
     $this->actingAs($this->agent);

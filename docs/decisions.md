@@ -256,3 +256,17 @@ Decisões pequenas tomadas durante a implementação. Cada item diz o que foi de
     começa com `ForbidCrossTenantAccess`, que fecha qualquer travessia aberta antes, e o Filament já recusa (404)
     uma requisição com componentes de dois painéis. Os testes em `tests/Isolation/PlatformLivewireTest.php`
     passam pelo endpoint real do Livewire, porque `Livewire::test()` não executa middleware persistente.
+
+## Entrega
+
+77. **Dados de demonstração e primeiro admin.** `db:seed` cria o admin da plataforma e as duas empresas com
+    setores, usuários, etiquetas, respostas rápidas, horário, textos de mensagens automáticas (desligadas), uma
+    conexão de demonstração e conversas em cada situação. A conexão não existe na Evolution (o `last_error`
+    avisa), então nada é enviado. Rodar de novo não duplica nada, e o seeder se recusa a rodar em produção,
+    onde o admin é criado com `php artisan platform:create-admin` (senha pedida no terminal, mínimo 12
+    caracteres, nunca como opção da linha de comando).
+78. **Laravel Boost não foi instalado.** O esqueleto pedia `laravel/boost`, mas pacotes fora da lista exigem
+    justificativa e ele não é necessário para o produto. `CLAUDE.md` e `AGENTS.md` foram trocados por notas do
+    projeto para agentes.
+79. **Testes sem HTTP real.** `Tests\TestCase` liga `Http::preventStrayRequests()` em todos os testes: uma chamada
+    não simulada à Evolution (ou a qualquer outro serviço) falha o teste em vez de passar despercebida.
