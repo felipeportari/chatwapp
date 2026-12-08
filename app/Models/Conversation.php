@@ -100,6 +100,14 @@ class Conversation extends Model
         return $this->hasMany(Message::class);
     }
 
+    /**
+     * @return HasMany<ConversationEvent, $this>
+     */
+    public function events(): HasMany
+    {
+        return $this->hasMany(ConversationEvent::class);
+    }
+
     public function isClosed(): bool
     {
         return $this->status === ConversationStatus::Closed;

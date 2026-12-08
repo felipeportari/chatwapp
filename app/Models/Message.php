@@ -127,6 +127,14 @@ class Message extends Model
         return $this->belongsTo(Message::class, 'quoted_message_id');
     }
 
+    /**
+     * When it happened, for ordering the timeline.
+     */
+    public function timelineAt(): Carbon
+    {
+        return $this->sent_at ?? $this->created_at;
+    }
+
     public function isInbound(): bool
     {
         return $this->direction === MessageDirection::In;

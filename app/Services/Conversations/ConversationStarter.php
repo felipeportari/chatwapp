@@ -2,6 +2,7 @@
 
 namespace App\Services\Conversations;
 
+use App\Enums\ConversationEventType;
 use App\Enums\ConversationStatus;
 use App\Events\ConversationUpdated;
 use App\Models\Conversation;
@@ -25,6 +26,7 @@ class ConversationStarter
         private readonly EvolutionClient $evolution,
         private readonly ContactResolver $contacts,
         private readonly ConversationRouter $router,
+        private readonly ConversationWorkflow $workflow,
     ) {}
 
     /**
@@ -67,6 +69,7 @@ class ConversationStarter
         ]);
 
         if ($created) {
+            $this->workflow->record($conversation, $user, ConversationEventType::Started);
             event(ConversationUpdated::from($conversation, 'created'));
         }
 

@@ -1,6 +1,7 @@
 @php
     use App\Enums\ConversationStatus;
     use App\Models\Contact;
+    use App\Models\ConversationEvent;
     use App\Support\InboxTime;
 
     $contact = $conversation->contact;
@@ -25,21 +26,46 @@
 
         <div class="min-w-0 flex-1">
             <p class="truncate text-sm font-semibold text-gray-950 dark:text-white">{{ $contact->display_name }}</p>
-            <p class="truncate text-xs text-gray-500 dark:text-gray-400">
-                {{ $contact->phone ? Contact::formatPhone($contact->phone) : 'Número oculto pelo WhatsApp' }}
-                · Protocolo {{ $conversation->protocol }}
-            </p>
+            <div class="flex min-w-0 items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+                <x-filament::badge size="xs" :color="$statusColors[$conversation->status->value]" class="shrink-0">
+                    {{ $conversation->status->getLabel() }}
+                </x-filament::badge>
+                <span class="truncate" title="Protocolo {{ $conversation->protocol }}">
+                    {{ $contact->phone ? Contact::formatPhone($contact->phone) : 'Número oculto pelo WhatsApp' }}
+                    · Protocolo {{ $conversation->protocol }}
+                </span>
+            </div>
         </div>
 
-        <x-filament::badge :color="$statusColors[$conversation->status->value]">
-            {{ $conversation->status->getLabel() }}
-        </x-filament::badge>
+        <div class="flex shrink-0 items-center gap-2">
+            @if ($canAssume)
+                <x-filament::button size="sm" icon="heroicon-m-hand-raised" wire:click="assume" wire:loading.attr="disabled">
+                    Assumir
+                </x-filament::button>
+            @endif
 
-        @if ($canAssume)
-            <x-filament::button size="sm" icon="heroicon-m-hand-raised" wire:click="assume" wire:loading.attr="disabled">
-                Assumir
-            </x-filament::button>
-        @endif
+            {{-- Rendering an action does not check its visibility; the policy decides here. --}}
+            @foreach ([$this->closeAction, $this->reopenAction] as $action)
+                @if ($action->isVisible())
+                    {{ $action }}
+                @endif
+            @endforeach
+
+            @php
+                $more = array_values(array_filter([$this->transferAction, $this->noteAction], fn ($action) => $action->isVisible()));
+            @endphp
+
+            @if ($more)
+                <x-filament-actions::group
+                    :actions="$more"
+                    icon="heroicon-m-ellipsis-vertical"
+                    label="Mais ações"
+                    tooltip="Mais ações"
+                    color="gray"
+                    dropdown-placement="bottom-end"
+                />
+            @endif
+        </div>
     </header>
 
     <div
@@ -53,34 +79,40 @@
             </div>
         @endif
 
-        @forelse ($messages as $message)
+        @forelse ($timeline as $item)
             @php
-                $day = InboxTime::day($message->sent_at ?? $message->created_at, $timezone);
+                $isEvent = $item instanceof ConversationEvent;
+                $itemKey = ($isEvent ? 'e' : 'm').'-'.$item->id;
+                $day = InboxTime::day($isEvent ? $item->created_at : $item->timelineAt(), $timezone);
             @endphp
 
-            @if ($previousConversation !== $message->conversation_id)
-                <div class="flex items-center gap-3 py-3 text-xs text-gray-400 dark:text-gray-500" wire:key="sep-c-{{ $message->conversation_id }}-{{ $message->id }}">
+            @if ($previousConversation !== $item->conversation_id)
+                <div class="flex items-center gap-3 py-3 text-xs text-gray-400 dark:text-gray-500" wire:key="sep-c-{{ $item->conversation_id }}-{{ $itemKey }}">
                     <span class="h-px flex-1 bg-gray-200 dark:bg-white/10"></span>
                     <span>
-                        Atendimento {{ $message->conversation->protocol }}
-                        @if ($message->conversation_id !== $conversation->id)
-                            · {{ $message->conversation->status === ConversationStatus::Closed ? 'finalizado em '.InboxTime::full($message->conversation->closed_at, $timezone) : 'anterior' }}
+                        Atendimento {{ $item->conversation->protocol }}
+                        @if ($item->conversation_id !== $conversation->id)
+                            · {{ $item->conversation->status === ConversationStatus::Closed ? 'finalizado em '.InboxTime::full($item->conversation->closed_at, $timezone) : 'anterior' }}
                         @endif
                     </span>
                     <span class="h-px flex-1 bg-gray-200 dark:bg-white/10"></span>
                 </div>
-                @php($previousConversation = $message->conversation_id)
+                @php($previousConversation = $item->conversation_id)
                 @php($previousDay = null)
             @endif
 
             @if ($previousDay !== $day)
-                <div class="flex justify-center py-2" wire:key="sep-d-{{ $message->id }}">
+                <div class="flex justify-center py-2" wire:key="sep-d-{{ $itemKey }}">
                     <span class="rounded-full bg-white px-3 py-0.5 text-xs text-gray-500 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-800 dark:text-gray-400 dark:ring-white/10">{{ $day }}</span>
                 </div>
                 @php($previousDay = $day)
             @endif
 
-            @include('livewire.inbox.partials.message', ['message' => $message])
+            @if ($isEvent)
+                @include('livewire.inbox.partials.event', ['event' => $item])
+            @else
+                @include('livewire.inbox.partials.message', ['message' => $item])
+            @endif
         @empty
             <p class="py-10 text-center text-sm text-gray-500 dark:text-gray-400">Nenhuma mensagem ainda.</p>
         @endforelse
@@ -174,4 +206,6 @@
             @endif
         </footer>
     @endif
+
+    <x-filament-actions::modals />
 </section>

@@ -143,8 +143,9 @@ Decisões pequenas tomadas durante a implementação. Cada item diz o que foi de
 46. **Quem escreve ao cliente.** Só quem está com a conversa: status "Em atendimento" e atribuída ao usuário.
     Conversa aguardando precisa ser assumida antes. Admin e supervisor seguem a mesma regra (veem, mas para
     responder assumem ou transferem).
-47. **Assumir é atômico.** `UPDATE ... WHERE status = 'pending'`: com dois cliques simultâneos, um vence e o
-    outro recebe "Outro atendente já assumiu esta conversa.".
+47. **Assumir é atômico.** A conversa é relida com `SELECT ... FOR UPDATE` dentro de uma transação e o status é
+    conferido antes de mudar: com dois cliques simultâneos, um vence e o outro recebe "Outro atendente já
+    assumiu esta conversa.". Todas as mudanças de estado da fase 5 seguem o mesmo padrão.
 48. **Confirmação de leitura.** Ao abrir (ou receber mensagem com a conversa aberta), só o atendente que está
     com a conversa zera as não lidas e envia a leitura ao WhatsApp. Supervisor olhando não marca como lida,
     para o cliente não ver "lido" sem ninguém atendendo. A empresa pode desligar o envio da leitura
@@ -179,3 +180,29 @@ Decisões pequenas tomadas durante a implementação. Cada item diz o que foi de
     são `#[Locked]` e cada requisição recarrega o registro pelo escopo de tenant e passa pela policy. Se a
     conversa sair do alcance do usuário (assumida por outro, transferida), a coluna mostra "não está mais
     disponível" em vez de erro.
+
+## Fase 5: fluxo de atendimento
+
+57. **Eventos fora de `messages`.** Início, assumir, transferir, finalizar, reabrir e notas ficam em
+    `conversation_events` (tenant_id, FK composta para a conversa e para o autor, autor vira nulo se o usuário
+    for excluído). Nada dessa tabela é enviado ao cliente: as ações de atendimento nunca chamam a Evolution
+    (há teste com `Http::preventStrayRequests`).
+58. **Quem faz o quê.** Transferir: quem está com a conversa, admin ou supervisor que a vê, e qualquer um que veja
+    uma conversa aguardando na sua fila. Finalizar: quem está com a conversa, admin ou supervisor que a vê
+    (inclusive conversa aguardando). Reabrir: quem estava com ela, admin ou supervisor. Nota: quem vê a
+    conversa. Empresa suspensa não muda nada (só leitura).
+59. **Transferência.** Para um setor (volta a "Aguardando" na fila dele, sem atendente) ou para um atendente
+    do setor (fica "Em atendimento" com ele). Só membros do setor aparecem na lista; um admin fora do setor
+    também é aceito pelo serviço. O destino igual ao atual é recusado. Setor e atendente são buscados pelo
+    escopo de tenant, então ids de outra empresa não existem (o formulário também os rejeita). A nota opcional
+    fica no evento e aparece na linha do tempo. Quem transferiu perde o acesso se não puder mais ver a conversa.
+60. **Reabrir** devolve o mesmo protocolo para quem reabre, "Em atendimento". É recusado se o contato já tiver
+    outro atendimento em andamento na mesma conexão (o erro mostra o protocolo) ou se a conexão foi excluída.
+61. **Notas internas na linha do tempo.** Aparecem entre as mensagens, em amarelo e com cadeado, para todos que
+    podem ler a conversa; os demais eventos aparecem como linhas centrais. Ficaram na conversa (e não no
+    painel do contato) para funcionar em telas pequenas, onde o painel some.
+62. **Empate de horário.** Os horários têm precisão de segundo; no mesmo segundo, início/assumir/reabrir vêm
+    antes das mensagens e finalizar vem depois.
+63. **Ações no cabeçalho.** Finalizar e Reabrir ficam visíveis (só ícone abaixo de telas 2xl); Transferir e
+    Nota interna ficam no menu "Mais ações". Uma ação recusada pela regra de negócio (ex.: destino igual) mostra
+    um aviso e mantém o modal aberto.
