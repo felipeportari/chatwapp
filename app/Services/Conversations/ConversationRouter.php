@@ -28,9 +28,10 @@ class ConversationRouter
     }
 
     /**
+     * @param  array<string, mixed>  $attributes  used only when a new conversation is opened (e.g. status, user_id)
      * @return array{0: Conversation, 1: bool} the conversation and whether it was created
      */
-    public function activeOrCreate(Contact $contact, Instance $instance): array
+    public function activeOrCreate(Contact $contact, Instance $instance, array $attributes = []): array
     {
         if ($conversation = $this->active($contact, $instance)) {
             return [$conversation, false];
@@ -38,7 +39,7 @@ class ConversationRouter
 
         $key = "tenant:{$contact->tenant_id}:lock:conversation:{$contact->id}:{$instance->id}";
 
-        return Cache::lock($key, 15)->block(15, function () use ($contact, $instance) {
+        return Cache::lock($key, 15)->block(15, function () use ($contact, $instance, $attributes) {
             if ($conversation = $this->active($contact, $instance)) {
                 return [$conversation, false];
             }
@@ -51,6 +52,7 @@ class ConversationRouter
                     'department_id' => $instance->department_id,
                     'status' => ConversationStatus::Pending,
                     'protocol' => $this->protocols->next(),
+                    ...$attributes,
                 ]));
             } catch (UniqueConstraintViolationException) {
                 return [$this->active($contact, $instance) ?? throw new \RuntimeException('Conversation race could not be resolved.'), false];

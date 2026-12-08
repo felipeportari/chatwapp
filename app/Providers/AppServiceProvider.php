@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Auth\CrossTenantUserProvider;
 use App\Services\Evolution\EvolutionClient;
+use App\Services\Outbound\OutboundMessenger;
 use App\Tenancy\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -30,6 +31,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Model::shouldBeStrict(! $this->app->isProduction());
+
+        // Attachments in the chat go up to the WhatsApp media limit.
+        config(['livewire.temporary_file_upload.rules' => ['required', 'file', 'max:'.OutboundMessenger::MAX_FILE_KB]]);
 
         RateLimiter::for('evolution-webhooks', fn (Request $request) => Limit::perMinute(1200)->by('wh:'.sha1((string) $request->route('token'))));
 

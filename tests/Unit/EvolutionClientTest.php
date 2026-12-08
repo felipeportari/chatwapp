@@ -97,3 +97,17 @@ test('exception messages never contain the instance token', function () {
             ->and(json_encode($e->response))->not->toContain($this->instance->token);
     }
 });
+
+test('whatsappNumbers answers are normalized to a fixed shape', function () {
+    fakeEvolution(['evolution.test/chat/whatsappNumbers/*' => Http::response([
+        ['exists' => true, 'jid' => '5511987654321@s.whatsapp.net', 'number' => '1187654321', 'name' => 'Ana', 'lid' => 'lid'],
+        ['exists' => 'yes', 'jid' => 123],
+        'garbage',
+    ])]);
+
+    expect($this->client->whatsappNumbers($this->instance, ['1187654321', 'x', 'y']))->toBe([
+        ['jid' => '5511987654321@s.whatsapp.net', 'exists' => true, 'number' => '1187654321', 'name' => 'Ana', 'lid' => 'lid'],
+        ['jid' => null, 'exists' => false, 'number' => null, 'name' => null, 'lid' => null],
+        ['jid' => null, 'exists' => false, 'number' => null, 'name' => null, 'lid' => null],
+    ]);
+});

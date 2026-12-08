@@ -27,5 +27,6 @@ Homestead.yaml
 Thumbs.db
 /public/css/filament
 /public/js/filament
+/public/js/app
 /public/fonts/filament
 /storage/framework/cache/phpstan

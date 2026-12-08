@@ -133,3 +133,49 @@ Decisões pequenas tomadas durante a implementação. Cada item diz o que foi de
     polling de reserva.
 44. **Conexão excluída** ainda é encontrada pelo token do webhook, para responder 200 e descartar o
     evento sem gravar (evita reenvios da Evolution).
+
+## Fase 4: tela de atendimento e envio
+
+45. **Echo sem pacotes npm.** O Filament já traz Laravel Echo e pusher-js (`dist/echo.js`). O app só configura
+    `filament.broadcasting.echo` para o Reverb quando `BROADCAST_CONNECTION=reverb`; só a chave pública vai
+    para o navegador. O painel `/admin` tem broadcasting desligado. O canal `App.Models.User.{id}`, que o
+    Filament assina para notificações, autoriza apenas o próprio usuário.
+46. **Quem escreve ao cliente.** Só quem está com a conversa: status "Em atendimento" e atribuída ao usuário.
+    Conversa aguardando precisa ser assumida antes. Admin e supervisor seguem a mesma regra (veem, mas para
+    responder assumem ou transferem).
+47. **Assumir é atômico.** `UPDATE ... WHERE status = 'pending'`: com dois cliques simultâneos, um vence e o
+    outro recebe "Outro atendente já assumiu esta conversa.".
+48. **Confirmação de leitura.** Ao abrir (ou receber mensagem com a conversa aberta), só o atendente que está
+    com a conversa zera as não lidas e envia a leitura ao WhatsApp. Supervisor olhando não marca como lida,
+    para o cliente não ver "lido" sem ninguém atendendo. A empresa pode desligar o envio da leitura
+    (`settings.mark_as_read`, ligado por padrão). A tabela `settings` (uma linha por empresa) foi criada
+    agora, já com os campos da fase 6.
+49. **Histórico do contato.** A conversa mostra também os atendimentos anteriores do contato para quem está
+    com o contato agora: admin sempre; os demais quando enxergam uma conversa não finalizada dele (fila do
+    setor ou atribuída). A rota de mídia segue a mesma regra. Fora disso, cada um vê só o que a visibilidade
+    da conversa permite.
+50. **Abas.** Minhas, Aguardando e Finalizadas para todos, e "Em andamento" (conversas abertas de toda a
+    equipe visível) para admin e supervisor. A fila é ordenada da mais antiga para a mais nova; as outras abas,
+    pela última mensagem.
+51. **Aviso de conversa nova na fila.** O servidor compara os ids pendentes visíveis ao usuário a cada evento
+    em tempo real e no poll de reserva (60 s), e só avisa o que é novo para aquele usuário. O som é gerado com
+    WebAudio (sem arquivo). A notificação do navegador aparece só com a aba em segundo plano e permissão
+    concedida (botão "Ativar avisos").
+52. **Envio sem repetição automática.** O job tenta uma vez: um timeout pode já ter entregado a mensagem, e o
+    eco do webhook adota a mensagem marcada como falha. O botão "Reenviar" só aparece para mensagem nossa
+    em falha e sem id do WhatsApp. Os erros mostrados são traduzidos (número sem WhatsApp, conexão
+    desconectada, empresa suspensa...).
+53. **Arquivos.** Até 16 MB (limite de mídia do WhatsApp; também é o limite do upload temporário do
+    Livewire). O tipo sai do MIME detectado no servidor: imagem, vídeo mp4, áudio ou documento. Áudio vai por
+    `sendWhatsAppAudio`, que a Evolution converte para opus e envia como áudio do WhatsApp, tocando em
+    qualquer aparelho; legenda junto com áudio vira uma mensagem de texto separada.
+54. **Assinatura.** Com a opção ligada, texto e legendas recebem `*Nome:*` + quebra de linha no início. O corpo
+    gravado é exatamente o enviado, para o eco do webhook casar com a mensagem pendente.
+55. **Nova conversa.** O número digitado vira só dígitos; sem `+` e com 10 ou 11 dígitos, recebe o 55. O app
+    consulta `/chat/whatsappNumbers` e usa o JID devolvido. A conversa abre "Em atendimento" com quem
+    iniciou, no setor padrão da conexão. Se o contato já tem atendimento em andamento na conexão, ele é
+    reaproveitado; se o usuário não pode vê-lo, recebe só o protocolo e o atendente.
+56. **Componentes da tela.** Lista, conversa e painel do contato são componentes Livewire separados. Os ids
+    são `#[Locked]` e cada requisição recarrega o registro pelo escopo de tenant e passa pela policy. Se a
+    conversa sair do alcance do usuário (assumida por outro, transferida), a coluna mostra "não está mais
+    disponível" em vez de erro.

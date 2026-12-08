@@ -211,3 +211,8 @@ test('the same WhatsApp number in two companies gives two independent contacts a
         }
     }
 });
+
+test('the per-user notification channel only authorizes that user', function () {
+    expect(channelAllows($this->adminA, "App.Models.User.{$this->adminA->id}"))->toBeTrue()
+        ->and(channelAllows($this->adminB, "App.Models.User.{$this->adminA->id}"))->toBeFalse();
+});

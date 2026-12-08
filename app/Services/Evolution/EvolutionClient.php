@@ -159,12 +159,23 @@ class EvolutionClient
     }
 
     /**
+     * One entry per number, normalized from the gateway's OnWhatsAppDto.
+     *
      * @param  list<string>  $numbers
-     * @return list<array{jid: string, exists: bool, number: string, name?: string|null, lid?: string|null}>
+     * @return list<array{jid: string|null, exists: bool, number: string|null, name: string|null, lid: string|null}>
      */
     public function whatsappNumbers(Instance $instance, array $numbers): array
     {
-        return array_values($this->forInstance('POST', 'chat/whatsappNumbers', $instance, ['numbers' => $numbers], idempotent: true));
+        $response = $this->forInstance('POST', 'chat/whatsappNumbers', $instance, ['numbers' => $numbers], idempotent: true);
+        $string = fn (mixed $value): ?string => is_string($value) && $value !== '' ? $value : null;
+
+        return array_values(array_map(fn ($item) => [
+            'jid' => $string(is_array($item) ? ($item['jid'] ?? null) : null),
+            'exists' => is_array($item) && ($item['exists'] ?? false) === true,
+            'number' => $string(is_array($item) ? ($item['number'] ?? null) : null),
+            'name' => $string(is_array($item) ? ($item['name'] ?? null) : null),
+            'lid' => $string(is_array($item) ? ($item['lid'] ?? null) : null),
+        ], $response));
     }
 
     /**

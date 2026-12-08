@@ -25,3 +25,8 @@ Broadcast::channel('tenant.{tenantId}.conversation.{conversationId}', function (
 
     return $conversation !== null && $user->can('view', $conversation);
 }, ['guards' => ['web']]);
+
+// Filament's per-user notification channel: only the user themself.
+Broadcast::channel('App.Models.User.{id}', function (User $user, int $id) {
+    return (int) $user->id === $id;
+}, ['guards' => ['web']]);

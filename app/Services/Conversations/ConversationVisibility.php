@@ -61,4 +61,38 @@ class ConversationVisibility
         return $conversation->user_id === $user->id
             || ($conversation->status === ConversationStatus::Pending && $inDepartment);
     }
+
+    /**
+     * Previous conversations of a contact are shown to whoever is handling the
+     * contact now: admins, and anyone who can see an unfinished conversation of
+     * the contact (their queue or their own). Supervisors also see closed
+     * conversations of their departments through view().
+     */
+    public function canViewContactHistory(User $user, int $contactId): bool
+    {
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        return $this->scope(Conversation::query(), $user)
+            ->where('contact_id', $contactId)
+            ->where('status', '!=', ConversationStatus::Closed)
+            ->exists();
+    }
+
+    /**
+     * Conversation ids of a contact whose messages the user may read in the thread.
+     *
+     * @return list<int>
+     */
+    public function readableConversationIds(User $user, int $contactId): array
+    {
+        $query = Conversation::query()->where('contact_id', $contactId);
+
+        if (! $this->canViewContactHistory($user, $contactId)) {
+            $query = $this->scope($query, $user);
+        }
+
+        return $query->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
 }

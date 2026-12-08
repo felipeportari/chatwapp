@@ -28,6 +28,8 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->authGuard('platform')
+            // Platform admins never subscribe to tenant channels.
+            ->broadcasting(false)
             ->authPasswordBroker('platform_admins')
             ->login()
             ->passwordReset()

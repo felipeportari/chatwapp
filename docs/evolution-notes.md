@@ -154,3 +154,25 @@ Um update pode chegar antes da mensagem (corrida com o `send.message`); o app gu
 
 `{"remoteJid": "...", "pushName": "...", "profilePicUrl": "https://...", "instanceId": "..."}` (objeto ou
 lista). O app só atualiza contatos que já existem; não cria contato a partir da agenda.
+
+## Envio 📄 — a confirmar com número pareado
+
+Todas as rotas abaixo usam o token da instância.
+
+- `POST /message/sendText/{name}`: `{number, text, quoted?}`.
+- `POST /message/sendMedia/{name}`: `{number, mediatype: image|video|document|audio|ptv, mimetype, media (base64
+  sem prefixo ou URL), fileName?, caption?, quoted?}`. Imagens são convertidas para JPEG pela própria Evolution.
+- `POST /message/sendWhatsAppAudio/{name}`: `{number, audio (base64 ou URL), quoted?}`. Converte para
+  `audio/ogg; codecs=opus` e envia com `ptt: true`.
+- `number` aceita telefone ou JID completo, inclusive `@lid`. Antes de enviar, a Evolution chama
+  `whatsappNumber` e responde **400** com `{exists: false, jid, number}` quando o número não tem WhatsApp.
+- `quoted`: `{key: {id, remoteJid, fromMe}, message: {conversation: "texto"}}`. Com `message` presente, a
+  Evolution não precisa buscar a mensagem citada no banco dela.
+- Resposta (201): o `WAMessage` gravado, `{key: {remoteJid, fromMe: true, id}, pushName, status: "PENDING",
+  message, messageType, messageTimestamp, instanceId, source}`. O app usa `key.id` como `wa_message_id`.
+- **Corrida:** `sendDataWebhook(SEND_MESSAGE)` é chamado **antes** do `return` da rota. O webhook
+  `send.message` pode, portanto, chegar ao app antes da resposta HTTP. Veja a decisão 36.
+- `POST /chat/whatsappNumbers/{name}`: `{numbers: [...]}` → `[{jid, exists, number, name?, lid?}]`. Números `@lid`
+  fora do cache voltam como válidos sem consulta. No ramo de cache, `lid` pode vir com o texto `"lid"` (um
+  marcador, não um JID); o app ignora.
+- `POST /chat/markMessageAsRead/{name}`: `{readMessages: [{remoteJid, fromMe: false, id}]}`.
