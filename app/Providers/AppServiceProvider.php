@@ -3,13 +3,18 @@
 namespace App\Providers;
 
 use App\Auth\CrossTenantUserProvider;
+use App\Services\Evolution\EvolutionClient;
 use App\Tenancy\TenantContext;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Client\Factory as HttpFactory;
+use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -18,11 +23,15 @@ class AppServiceProvider extends ServiceProvider
     {
         // Scoped: discarded by the container between queue jobs (and Octane requests).
         $this->app->scoped(TenantContext::class);
+
+        $this->app->bind(EvolutionClient::class, fn ($app) => new EvolutionClient($app->make(HttpFactory::class), $app['config']->get('evolution')));
     }
 
     public function boot(): void
     {
         Model::shouldBeStrict(! $this->app->isProduction());
+
+        RateLimiter::for('evolution-webhooks', fn (Request $request) => Limit::perMinute(1200)->by('wh:'.sha1((string) $request->route('token'))));
 
         Auth::provider('cross_tenant_eloquent', function ($app, array $config) {
             return new CrossTenantUserProvider($app['hash'], $config['model']);

@@ -1,0 +1,14 @@
+{
+    "event": "connection.update",
+    "instance": "{{instance}}",
+    "data": {
+        "instance": "{{instance}}",
+        "state": "close",
+        "statusReason": 401
+    },
+    "destination": "http://host.docker.internal:8000/webhooks/evolution/{{token}}",
+    "date_time": "2026-12-07T22:00:00.000Z",
+    "sender": "5511987654321@s.whatsapp.net",
+    "server_url": "http://localhost:8081",
+    "apikey": "instance-token-must-never-be-stored"
+}

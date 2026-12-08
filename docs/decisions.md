@@ -57,3 +57,36 @@ Decisões pequenas tomadas durante a implementação. Cada item diz o que foi de
     limite de novo sob um lock `tenant:{id}:lock:users`, para evitar corrida entre dois admins.
 18. **Traduções.** O Filament já vem com pt-BR. Para o Laravel, foram escritos `lang/pt_BR` (validação,
     auth, senhas e paginação) à mão, sem pacote extra.
+
+## Fase 2: conexões
+
+19. **Código-fonte da Evolution como referência.** A imagem traz o `main.js.map` com o código-fonte. Os
+    formatos foram conferidos nele e em chamadas reais. Veja `docs/evolution-notes.md`.
+20. **Token da instância gerado pelo app.** `POST /instance/create` aceita `token`. O app gera o token,
+    guarda criptografado (`encrypted` cast) e usa nas chamadas da instância.
+21. **Token do webhook.** São 64 caracteres aleatórios. A coluna `webhook_token_hash` guarda o sha256,
+    usado para localizar a instância, com índice único. A coluna `webhook_token` guarda o valor
+    criptografado, usado para re-registrar a URL.
+22. **Divergência de instância no webhook.** Quando o `instance` do payload não confere com a instância
+    do token, o app responde **422**, registra um `warning` e não grava nada.
+23. **Um número em uma só instância.** Um índice único parcial no Postgres garante a regra:
+    `instances(phone_number) WHERE status = 'connected' AND deleted_at IS NULL`. Quando o `connection.update`
+    `open` traz um número que já está conectado em outra instância (de qualquer empresa), o `save` viola o
+    índice. O app então faz logout da nova instância e grava em `last_error` uma mensagem que não diz qual
+    empresa usa o número. O índice dispensa consultas entre tenants.
+24. **Exclusão de conexão é soft delete.** O histórico de conversas e mensagens referencia a instância.
+    Excluir remove a instância na Evolution, marca `deleted_at` e invalida o webhook (o controller ignora
+    instâncias excluídas).
+25. **QR Code no cache.** O QR é efêmero. Fica em `tenant:{id}:instance:{id}:qr` por 60 s, alimentado pelo
+    webhook `qrcode.updated` e pela chamada `connect`. O modal consulta a cada 3 s. A cada 15 s, também
+    pergunta à Evolution (`connectionState`) como reserva.
+26. **Retry só em chamada idempotente.** O `EvolutionClient` repete GET, DELETE e as configurações em
+    erro de rede ou 5xx. Envio de mensagem nunca é repetido automaticamente.
+27. **Reconciliação.** `instances:reconcile` roda a cada 5 minutos. É um comando de plataforma: lista
+    as instâncias com `CrossTenant` e despacha um `SyncInstanceState` por instância, já no contexto do
+    tenant dela.
+28. **Expiração dos eventos brutos.** `webhook-events:prune` roda todo dia às 03:15 e apaga eventos com
+    mais de 14 dias. O `model:prune` padrão não serve aqui, porque roda sem contexto de tenant.
+29. **Token na URL e logs.** O token fica no caminho da URL, como pede a especificação. Em produção,
+    o log de acesso do servidor web não deve gravar o caminho de `/webhooks/evolution/*`, ou deve
+    mascará-lo. Isso está no README.

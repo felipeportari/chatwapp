@@ -1,0 +1,17 @@
+{
+    "event": "qrcode.updated",
+    "instance": "{{instance}}",
+    "data": {
+        "qrcode": {
+            "instance": "{{instance}}",
+            "pairingCode": null,
+            "code": "2@Yp2IFaoYUSC7ef1mDkLQRXc7P6dcugHAhbjENeo/azDVlXcjggW+N/rkqTCs1oNWk+NHpq3nY0y14KBjjcin/D+6GfY5vm7L/1U=",
+            "base64": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+        }
+    },
+    "destination": "http://host.docker.internal:8000/webhooks/evolution/{{token}}",
+    "date_time": "2026-12-07T21:14:19.525Z",
+    "sender": null,
+    "server_url": "http://localhost:8081",
+    "apikey": "instance-token-must-never-be-stored"
+}

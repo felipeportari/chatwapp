@@ -14,7 +14,8 @@ abstract class TenantJob implements ShouldQueue, TenantAware
 {
     use Queueable;
 
-    public function __construct(public readonly int $tenantId) {}
+    // Not readonly: SerializesModels restores it from the subclass scope.
+    public function __construct(public int $tenantId) {}
 
     public function tenantId(): int
     {

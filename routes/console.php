@@ -1,8 +1,9 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// Reconcile connection status with Evolution's connectionState.
+Schedule::command('instances:reconcile')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+
+// Raw webhook events expire after 14 days.
+Schedule::command('webhook-events:prune')->dailyAt('03:15')->onOneServer();
