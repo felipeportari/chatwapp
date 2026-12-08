@@ -118,3 +118,13 @@ test('sync job maps connectionState to the local status', function () {
 
     expect(CrossTenant::run(fn () => Instance::find($instance->id))->status)->toBe(InstanceStatus::Connected);
 });
+
+test('connection pages render for the admin', function () {
+    fakeEvolution();
+    makeInstance($this->tenant, ['department_id' => $this->dept->id], fn ($f) => $f->connected());
+
+    $this->get('/app')->assertOk()->assertSee('ChatWapp');
+    $this->get('/app/instances')->assertOk()->assertSee('Conexões');
+    $this->get('/app/departments')->assertOk();
+    $this->get('/app/users')->assertOk();
+});
