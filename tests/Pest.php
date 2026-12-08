@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)
@@ -78,4 +79,19 @@ function fakeEvolution(array $stubs = []): void
         'evolution.test/instance/delete/*' => Http::response(['status' => 'SUCCESS']),
         'evolution.test/instance/restart/*' => Http::response(['instance' => ['state' => 'connecting']]),
     ], $stubs));
+}
+
+function postWebhook(Instance $instance, array $payload, ?string $token = null): TestResponse
+{
+    return test()->postJson('/webhooks/evolution/'.($token ?? $instance->webhook_token), $payload);
+}
+
+/**
+ * Posts a fixture for the instance (processed synchronously in tests).
+ *
+ * @param  array<string, mixed>  $replace
+ */
+function receive(Instance $instance, string $fixture, array $replace = []): TestResponse
+{
+    return postWebhook($instance, evolutionFixture($fixture, $instance, $replace))->assertOk();
 }

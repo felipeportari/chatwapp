@@ -11,17 +11,11 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Testing\TestResponse;
 
 beforeEach(function () {
     $this->tenant = Tenant::factory()->create();
     $this->instance = makeInstance($this->tenant);
 });
-
-function postWebhook(Instance $instance, array $payload, ?string $token = null): TestResponse
-{
-    return test()->postJson('/webhooks/evolution/'.($token ?? $instance->webhook_token), $payload);
-}
 
 test('unknown token answers 404 and stores nothing', function () {
     Queue::fake();

@@ -1,0 +1,40 @@
+{
+    "event": "messages.upsert",
+    "instance": "{{instance}}",
+    "data": {
+        "key": {
+            "remoteJid": "5511912345678@s.whatsapp.net",
+            "fromMe": false,
+            "id": "3EB0POLL000000000001"
+        },
+        "pushName": "Maria Cliente",
+        "status": "DELIVERY_ACK",
+        "message": {
+            "pollCreationMessageV3": {
+                "name": "Qual horário?",
+                "options": [
+                    {
+                        "optionName": "9h"
+                    },
+                    {
+                        "optionName": "14h"
+                    }
+                ],
+                "selectableOptionsCount": 1
+            },
+            "messageContextInfo": {
+                "deviceListMetadataVersion": 2
+            }
+        },
+        "contextInfo": null,
+        "messageType": "pollCreationMessageV3",
+        "messageTimestamp": 1796688000,
+        "instanceId": "4d99ce76-8b2b-47c4-8d73-769f180d7d5b",
+        "source": "android"
+    },
+    "destination": "http://host.docker.internal:8000/webhooks/evolution/{{token}}",
+    "date_time": "2026-12-07T21:30:00.000Z",
+    "sender": "5511987654321@s.whatsapp.net",
+    "server_url": "http://localhost:8081",
+    "apikey": "instance-token-must-never-be-stored"
+}

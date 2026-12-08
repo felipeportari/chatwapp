@@ -1,0 +1,18 @@
+{
+    "event": "messages.update",
+    "instance": "{{instance}}",
+    "data": {
+        "keyId": "3EB0SENT000000000001",
+        "remoteJid": "5511912345678@s.whatsapp.net",
+        "fromMe": true,
+        "participant": null,
+        "status": "DELIVERY_ACK",
+        "instanceId": "4d99ce76-8b2b-47c4-8d73-769f180d7d5b",
+        "messageId": "cmxe0abc0001"
+    },
+    "destination": "http://host.docker.internal:8000/webhooks/evolution/{{token}}",
+    "date_time": "2026-12-07T21:30:00.000Z",
+    "sender": "5511987654321@s.whatsapp.net",
+    "server_url": "http://localhost:8081",
+    "apikey": "instance-token-must-never-be-stored"
+}

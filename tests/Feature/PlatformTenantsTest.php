@@ -98,7 +98,7 @@ test('the purge job removes all data and media of the company only', function ()
     Storage::disk('local')->put("tenants/{$gone->id}/media/a.jpg", 'x');
     Storage::disk('local')->put("tenants/{$keep->id}/media/b.jpg", 'x');
 
-    (new PurgeTenant($gone->id))->handle();
+    app()->call([new PurgeTenant($gone->id), 'handle']);
 
     expect(Tenant::find($gone->id))->toBeNull();
     CrossTenant::run(function () use ($gone, $keep) {

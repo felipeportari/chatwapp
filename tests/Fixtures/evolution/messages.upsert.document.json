@@ -1,0 +1,41 @@
+{
+    "event": "messages.upsert",
+    "instance": "{{instance}}",
+    "data": {
+        "key": {
+            "remoteJid": "5511912345678@s.whatsapp.net",
+            "fromMe": false,
+            "id": "3EB0DOC0000000000001"
+        },
+        "pushName": "Maria Cliente",
+        "status": "DELIVERY_ACK",
+        "message": {
+            "documentMessage": {
+                "url": "https://mmg.whatsapp.net/v/t62.7118-24/abc.enc",
+                "fileSha256": "k3yH...",
+                "mediaKey": "Zm9v...",
+                "directPath": "/v/t62.7118-24/abc.enc",
+                "mediaKeyTimestamp": "1796687990",
+                "mimetype": "application/pdf",
+                "title": "orcamento.pdf",
+                "fileName": "orcamento.pdf",
+                "fileLength": "20480",
+                "pageCount": 1,
+                "caption": "Segue o PDF"
+            },
+            "messageContextInfo": {
+                "deviceListMetadataVersion": 2
+            }
+        },
+        "contextInfo": null,
+        "messageType": "documentMessage",
+        "messageTimestamp": 1796688000,
+        "instanceId": "4d99ce76-8b2b-47c4-8d73-769f180d7d5b",
+        "source": "android"
+    },
+    "destination": "http://host.docker.internal:8000/webhooks/evolution/{{token}}",
+    "date_time": "2026-12-07T21:30:00.000Z",
+    "sender": "5511987654321@s.whatsapp.net",
+    "server_url": "http://localhost:8081",
+    "apikey": "instance-token-must-never-be-stored"
+}

@@ -6,8 +6,8 @@ use App\Models\Department;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\SetPasswordNotification;
+use Filament\Auth\Pages\Login;
 use Filament\Facades\Filament;
-use Filament\Pages\Auth\Login;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 

@@ -86,3 +86,71 @@ Quando o limite de QR é atingido (`QRCODE_LIMIT`, 30 no compose), chega
 - `state: "refused"` 📄
 
 O app trata `open` como connected, `connecting` como connecting e todo o resto como disconnected.
+
+## Mensagens (webhook) 📄 — a confirmar com payload real
+
+Os formatos abaixo vêm do código-fonte da v2.3.8. Os fixtures em `tests/Fixtures/evolution` foram
+montados a partir deles. Quando houver um número pareado, eles serão trocados por capturas reais e
+esta seção ganha ✅.
+
+### `messages.upsert` e `send.message`
+
+`data` é um objeto (um item). O handler aceita também lista e `{messages: [...]}`, por segurança.
+
+```json
+{
+  "key": {"remoteJid": "5511...@s.whatsapp.net", "fromMe": false, "id": "3EB0...",
+          "remoteJidAlt": "1284...@lid", "addressingMode": "pn"},
+  "pushName": "Maria Cliente",
+  "status": "DELIVERY_ACK",
+  "message": {"conversation": "texto", "messageContextInfo": {}},
+  "contextInfo": {"stanzaId": "3EB0...", "participant": "...", "quotedMessage": {}},
+  "messageType": "conversation",
+  "messageTimestamp": 1796688000,
+  "instanceId": "...",
+  "source": "android"
+}
+```
+
+- **@lid.** Quando `remoteJid` é `@lid` e existe `remoteJidAlt` com o telefone, a Evolution troca os dois
+  antes de emitir: `remoteJid` vira o telefone e `remoteJidAlt` o lid. O `addressingMode` continua `lid`.
+  O app não depende disso: junta `remoteJid` e `remoteJidAlt` e separa por sufixo (`@s.whatsapp.net`
+  ou `@lid`). Pode chegar só o lid, sem telefone.
+- **`send.message`** é emitido pela própria Evolution ao enviar (`sendText`, `sendMedia`...), às vezes
+  **antes** de a resposta HTTP do envio voltar. Tem o mesmo formato do upsert, com `fromMe: true`,
+  `pushName: "Você"` e `status: "PENDING"`.
+- Mensagens enviadas pelo celular chegam como `messages.upsert` com `fromMe: true`.
+- `messageType` é a chave de `message`: `conversation`, `extendedTextMessage`, `imageMessage`,
+  `videoMessage`, `ptvMessage`, `audioMessage` (`ptt: true` para áudio de voz), `documentMessage`,
+  `documentWithCaptionMessage`, `stickerMessage`, `locationMessage`, `liveLocationMessage`,
+  `contactMessage`, `contactsArrayMessage`, `reactionMessage`, entre outros. Envelopes
+  `ephemeralMessage` e `viewOnceMessage(V2)` são desembrulhados. Tipos desconhecidos viram
+  "não suportado" no app, com o tipo original guardado em `metadata.original_type`.
+- Grupos (`@g.us`), status (`status@broadcast`) e canais (`@newsletter`) são ignorados. O app também
+  reaplica `groupsIgnore: true` nas configurações da instância.
+- A mídia **não** vem no webhook (`base64: false`). O app baixa por `POST /chat/getBase64FromMediaMessage/{name}`
+  com `{"message": {"key": ..., "message": ...}, "convertToMp4": false}`, que devolve
+  `{mediaType, fileName, caption, size, mimetype, base64}`. 📄
+
+### `messages.update`
+
+```json
+{"keyId": "3EB0...", "remoteJid": "...", "fromMe": true, "participant": null, "status": "READ",
+ "instanceId": "...", "messageId": "<id interno da Evolution>"}
+```
+
+Status: `ERROR`, `PENDING`, `SERVER_ACK`, `DELIVERY_ACK`, `READ`, `PLAYED` (strings; o app aceita
+também os números 0–5 do Baileys). Mapeamento: `PENDING` → pending, `SERVER_ACK` → sent,
+`DELIVERY_ACK` → delivered, `READ`/`PLAYED` → read, `ERROR` → failed. O status nunca regride no app.
+Um update pode chegar antes da mensagem (corrida com o `send.message`); o app guarda o status por
+15 minutos e aplica quando a mensagem aparece.
+
+### `messages.delete`
+
+`{"remoteJid": "...", "fromMe": false, "id": "3EB0...", "status": "DELETED"}`. O app marca
+`revoked_at` e mantém o conteúdo para o histórico interno.
+
+### `contacts.update` / `contacts.upsert`
+
+`{"remoteJid": "...", "pushName": "...", "profilePicUrl": "https://...", "instanceId": "..."}` (objeto ou
+lista). O app só atualiza contatos que já existem; não cria contato a partir da agenda.

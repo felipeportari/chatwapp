@@ -12,6 +12,7 @@ use App\Tenancy\CrossTenant;
  * the instance; the instance name inside the payload is merely cross-checked.
  * This is one of the allowed users of the CrossTenant bypass: at this point no
  * tenant is known yet. Only the sha256 of the token is stored and compared.
+ * Deleted connections still resolve, so in-flight webhooks get a 200 and are dropped.
  */
 class WebhookInstanceResolver
 {
@@ -21,7 +22,7 @@ class WebhookInstanceResolver
             return null;
         }
 
-        return CrossTenant::run(fn () => Instance::query()
+        return CrossTenant::run(fn () => Instance::withTrashed()
             ->where('webhook_token_hash', Instance::hashWebhookToken($token))
             ->first());
     }

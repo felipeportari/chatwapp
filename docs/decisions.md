@@ -90,3 +90,46 @@ Decisões pequenas tomadas durante a implementação. Cada item diz o que foi de
 29. **Token na URL e logs.** O token fica no caminho da URL, como pede a especificação. Em produção,
     o log de acesso do servidor web não deve gravar o caminho de `/webhooks/evolution/*`, ou deve
     mascará-lo. Isso está no README.
+
+## Fase 3: recebimento
+
+30. **Contato sem telefone.** `contacts.jid` (telefone) e `contacts.lid` são opcionais, mas pelo menos um
+    é obrigatório (CHECK). Cada um tem índice único parcial por tenant. Um contato que só tem lid recebe o
+    telefone quando ele aparecer.
+31. **Fusão de contatos.** Se um payload revela que um lid conhecido e um telefone conhecido são a mesma
+    pessoa, o contato só-lid é fundido no contato do telefone: conversas mudam de dono; se as duas
+    tinham conversa ativa na mesma conexão, as mensagens vão para a do telefone e a outra é apagada.
+    A resolução de identidade roda sob um lock por tenant (`tenant:{id}:lock:contacts`).
+32. **Uma conversa ativa por contato e conexão.** Índice único parcial `WHERE status <> 'closed'`. Nova
+    mensagem depois de finalizada abre uma nova conversa com novo protocolo.
+33. **Protocolo.** `{ano}{sequência de 6 dígitos}`, sequência por tenant e ano em `protocol_sequences`
+    (linha travada com `lockForUpdate`). Único por tenant.
+34. **Conversa nova entra como "Aguardando"** no departamento padrão da conexão (ou sem departamento).
+35. **Mensagem enviada pelo celular** entra na conversa ativa como saída, sem atendente. Se não houver
+    conversa ativa, abre uma em "Aguardando". Não conta como não lida.
+36. **Eco do envio sem duplicar.** Envio e processamento de `fromMe` usam o mesmo lock por conexão
+    (`tenant:{t}:lock:instance:{i}:outbound`). O processamento de um `fromMe` sem id conhecido primeiro
+    tenta "adotar" uma mensagem nossa pendente/falha sem id do WhatsApp (mesmo contato, tipo, texto e
+    criada há menos de 10 minutos). A chave única `(instance_id, wa_message_id)` é a última barreira.
+37. **Status fora de ordem.** O status só avança (`MessageStatus::advance`). Update de mensagem ainda
+    desconhecida fica no cache por 15 minutos e é aplicado quando ela chega.
+38. **Reações** viram mensagem do tipo reação ligada à mensagem alvo, na conversa da mensagem alvo,
+    sem contar como não lida.
+39. **Eventos de contato** só atualizam contatos existentes (nome e foto `https`). A agenda do celular
+    não cria contatos.
+40. **Empresa suspensa continua recebendo.** As mensagens são gravadas; o bloqueio é de acesso e envio.
+41. **Mídia.** Baixada em job (fila `media`, 4 tentativas) pela Evolution, gravada no disco privado em
+    `tenants/{id}/media/AAAA/MM/{uuid}.{ext}` e servida só por `/app/media/{id}`, que passa pelo escopo de
+    tenant (outra empresa recebe 404) e pela policy da conversa (403). A rota confere que o caminho está
+    na pasta do tenant e responde com `nosniff` e CSP restritiva.
+42. **Visibilidade.** Admin vê tudo; supervisor, as conversas dos seus departamentos; atendente, a fila
+    ("Aguardando") dos seus departamentos e as conversas atribuídas a ele. A mesma regra filtra listas e
+    autoriza registros e canais.
+43. **Tempo real.** Reverb na porta 8090 (a Evolution usa 8081 no host). Canais privados
+    `tenant.{id}` e `tenant.{id}.conversation.{id}`, autorizados só pelo guard `web`. Os eventos levam
+    apenas ids e status; o cliente recarrega pelo painel, que reaplica as regras. Eventos de cliente
+    (whisper) desligados (`accept_client_events_from = none`). Os eventos saem pela fila `broadcasts`,
+    com uma tentativa: se o Reverb cair, recebimento e envio seguem normais e a tela se atualiza pelo
+    polling de reserva.
+44. **Conexão excluída** ainda é encontrada pelo token do webhook, para responder 200 e descartar o
+    evento sem gravar (evita reenvios da Evolution).

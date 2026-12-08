@@ -1,0 +1,15 @@
+{
+    "event": "contacts.update",
+    "instance": "{{instance}}",
+    "data": {
+        "remoteJid": "5511912345678@s.whatsapp.net",
+        "pushName": "Maria C. Souza",
+        "profilePicUrl": "https://pps.whatsapp.net/v/t61.24694-24/avatar.jpg",
+        "instanceId": "4d99ce76-8b2b-47c4-8d73-769f180d7d5b"
+    },
+    "destination": "http://host.docker.internal:8000/webhooks/evolution/{{token}}",
+    "date_time": "2026-12-07T21:30:00.000Z",
+    "sender": "5511987654321@s.whatsapp.net",
+    "server_url": "http://localhost:8081",
+    "apikey": "instance-token-must-never-be-stored"
+}

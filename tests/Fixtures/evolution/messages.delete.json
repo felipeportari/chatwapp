@@ -1,0 +1,15 @@
+{
+    "event": "messages.delete",
+    "instance": "{{instance}}",
+    "data": {
+        "remoteJid": "5511912345678@s.whatsapp.net",
+        "fromMe": false,
+        "id": "3EB0C431C26A1916E6A1",
+        "status": "DELETED"
+    },
+    "destination": "http://host.docker.internal:8000/webhooks/evolution/{{token}}",
+    "date_time": "2026-12-07T21:30:00.000Z",
+    "sender": "5511987654321@s.whatsapp.net",
+    "server_url": "http://localhost:8081",
+    "apikey": "instance-token-must-never-be-stored"
+}
