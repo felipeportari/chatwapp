@@ -37,6 +37,22 @@
             ></textarea>
         </label>
 
+        @if ($tags->isNotEmpty())
+            <fieldset class="space-y-1.5">
+                <legend class="text-xs text-gray-600 dark:text-gray-300">Etiquetas</legend>
+                <div class="flex flex-wrap gap-1.5">
+                    @foreach ($tags as $tag)
+                        <label wire:key="tag-{{ $tag->id }}" class="cursor-pointer">
+                            <input type="checkbox" value="{{ $tag->id }}" wire:model="tagIds" class="peer sr-only" @disabled(! $canEdit) />
+                            <span class="inline-flex rounded-md opacity-50 ring-1 ring-transparent transition peer-checked:opacity-100 peer-focus-visible:ring-primary-500">
+                                <x-filament::badge size="sm" :color="$tag->color">{{ $tag->name }}</x-filament::badge>
+                            </span>
+                        </label>
+                    @endforeach
+                </div>
+            </fieldset>
+        @endif
+
         @if ($canEdit)
             <x-filament::button type="submit" size="sm" color="gray" wire:loading.attr="disabled" wire:target="saveContact">Salvar contato</x-filament::button>
         @endif

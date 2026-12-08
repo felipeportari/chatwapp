@@ -85,6 +85,22 @@ final class TenantContext
     }
 
     /**
+     * @internal Use {@see CrossTenant::openForRestOfRequest()}.
+     */
+    public function openCrossTenant(): void
+    {
+        $this->crossTenantDepth++;
+    }
+
+    /**
+     * Ends any crossing, however it was opened. Always safe: it only narrows.
+     */
+    public function closeCrossTenant(): void
+    {
+        $this->crossTenantDepth = 0;
+    }
+
+    /**
      * @internal Use {@see CrossTenant::run()}, the single named bypass point.
      */
     public function runCrossTenant(Closure $callback): mixed

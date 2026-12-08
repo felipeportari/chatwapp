@@ -5,8 +5,10 @@ namespace App\Models;
 use App\Tenancy\BelongsToTenant;
 use Database\Factories\ContactFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -20,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $avatar_url
  * @property string|null $notes
  * @property-read string $display_name
+ * @property-read Collection<int, Tag> $tags
  */
 class Contact extends Model
 {
@@ -36,6 +39,14 @@ class Contact extends Model
     public function conversations(): HasMany
     {
         return $this->hasMany(Conversation::class);
+    }
+
+    /**
+     * @return BelongsToMany<Tag, $this, ContactTag>
+     */
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class)->using(ContactTag::class)->withTimestamps()->orderBy('tags.name');
     }
 
     /**

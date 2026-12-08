@@ -3,12 +3,15 @@
 namespace App\Filament\App\Resources\Departments;
 
 use App\Filament\App\Resources\Departments\Pages\ManageDepartments;
+use App\Models\Conversation;
 use App\Models\Department;
+use App\Models\Instance;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -59,7 +62,20 @@ class DepartmentResource extends Resource
             ->defaultSort('name')
             ->recordActions([
                 EditAction::make(),
-                DeleteAction::make(),
+                DeleteAction::make()
+                    // Connections and conversations keep their department (history and reports).
+                    ->before(function (DeleteAction $action, Department $record): void {
+                        $reason = match (true) {
+                            Instance::withTrashed()->where('department_id', $record->id)->exists() => 'Há conexões que usam este setor. Troque o setor delas antes.',
+                            Conversation::query()->where('department_id', $record->id)->exists() => 'Este setor tem atendimentos registrados e não pode ser excluído.',
+                            default => null,
+                        };
+
+                        if ($reason) {
+                            Notification::make()->warning()->title('Não foi possível excluir o setor')->body($reason)->send();
+                            $action->cancel();
+                        }
+                    }),
             ]);
     }
 

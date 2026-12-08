@@ -73,6 +73,17 @@
                     @endforeach
                 </x-filament::input.select>
             </x-filament::input.wrapper>
+
+            @if ($tags->isNotEmpty())
+                <x-filament::input.wrapper class="col-span-2">
+                    <x-filament::input.select wire:model.live="tagId" aria-label="Etiqueta">
+                        <option value="">Todas as etiquetas</option>
+                        @foreach ($tags as $id => $name)
+                            <option value="{{ $id }}">{{ $name }}</option>
+                        @endforeach
+                    </x-filament::input.select>
+                </x-filament::input.wrapper>
+            @endif
         </div>
 
         <button
@@ -135,13 +146,16 @@
                             @if ($instances->count() > 1 && $conversation->instance)
                                 <span>· {{ $conversation->instance->label }}</span>
                             @endif
+                            @foreach ($conversation->contact->tags as $tag)
+                                <x-filament::badge size="xs" :color="$tag->color">{{ $tag->name }}</x-filament::badge>
+                            @endforeach
                         </span>
                     </span>
                 </button>
             </li>
         @empty
             <li class="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
-                {{ trim($search) !== '' || $departmentId || $instanceId ? 'Nada encontrado com esses filtros.' : $empty[$tab] }}
+                {{ trim($search) !== '' || $departmentId || $instanceId || $tagId ? 'Nada encontrado com esses filtros.' : $empty[$tab] }}
             </li>
         @endforelse
 

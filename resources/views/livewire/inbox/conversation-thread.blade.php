@@ -121,7 +121,7 @@
     @if ($canReply)
         <footer
             class="border-t border-gray-200 bg-white p-3 dark:border-white/10 dark:bg-gray-900"
-            x-data="inboxComposer"
+            x-data="inboxComposer(@js($quickReplies))"
             x-on:inbox-composer-focus.window="$nextTick(() => $refs.input?.focus())"
         >
             @if ($replyTo)
@@ -151,7 +151,32 @@
             @error('upload') <p class="mb-2 text-xs text-danger-600">{{ $message }}</p> @enderror
             @error('body') <p class="mb-2 text-xs text-danger-600">{{ $message }}</p> @enderror
 
-            <form wire:submit="send" class="flex items-end gap-2">
+            <form wire:submit="send" class="relative flex items-end gap-2">
+                <div
+                    x-cloak
+                    x-show="query !== null && replies.length"
+                    x-transition.opacity
+                    class="absolute inset-x-0 bottom-full z-20 mb-2 max-h-64 overflow-y-auto rounded-xl bg-white p-1 shadow-lg ring-1 ring-gray-950/10 dark:bg-gray-800 dark:ring-white/10"
+                    role="listbox"
+                    aria-label="Respostas rápidas"
+                >
+                    <template x-for="(reply, index) in matches" :key="reply.shortcut">
+                        <button
+                            type="button"
+                            role="option"
+                            x-on:mousedown.prevent="pick(reply)"
+                            x-on:mouseenter="active = index"
+                            :aria-selected="index === active"
+                            :class="index === active ? 'bg-gray-100 dark:bg-white/10' : ''"
+                            class="block w-full rounded-lg px-3 py-2 text-start"
+                        >
+                            <span class="block text-sm font-medium text-gray-950 dark:text-white" x-text="'/' + reply.shortcut"></span>
+                            <span class="block truncate text-xs text-gray-500 dark:text-gray-400" x-text="reply.body"></span>
+                        </button>
+                    </template>
+                    <p x-show="! matches.length" class="px-3 py-2 text-xs text-gray-500 dark:text-gray-400">Nenhuma resposta rápida com esse atalho.</p>
+                </div>
+
                 <div class="relative" x-data="{ open: false }" x-on:click.outside="open = false">
                     <button type="button" x-on:click="open = ! open" class="rounded-lg p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-white/5" aria-label="Emoji">
                         <x-filament::icon icon="heroicon-o-face-smile" class="h-5 w-5" />
@@ -173,9 +198,10 @@
                     wire:model="body"
                     rows="1"
                     maxlength="4096"
-                    x-on:input="grow()"
-                    x-on:keydown.enter="if (! $event.shiftKey) { $event.preventDefault(); submit() }"
-                    placeholder="{{ $upload ? 'Legenda (opcional)' : 'Digite uma mensagem' }}"
+                    x-on:input="typed()"
+                    x-on:keydown="keydown($event)"
+                    x-on:blur="query = null"
+                    placeholder="{{ $upload ? 'Legenda (opcional)' : ($quickReplies ? 'Digite uma mensagem ou / para respostas rápidas' : 'Digite uma mensagem') }}"
                     class="block max-h-40 min-h-10 flex-1 resize-none rounded-lg border-0 bg-gray-100 px-3 py-2 text-sm text-gray-950 placeholder:text-gray-400 focus:ring-2 focus:ring-primary-500 dark:bg-white/5 dark:text-white"
                 ></textarea>
 

@@ -4,11 +4,11 @@ namespace App\Providers\Filament;
 
 use App\Http\Middleware\ApplyTenantTimezone;
 use App\Http\Middleware\EnsureTenantIsActive;
+use App\Http\Middleware\ForbidCrossTenantAccess;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Assets\Js;
@@ -39,7 +39,6 @@ class AppPanelProvider extends PanelProvider
             ->assets([Js::make('inbox', resource_path('js/filament/inbox.js'))])
             ->discoverResources(in: app_path('Filament/App/Resources'), for: 'App\\Filament\\App\\Resources')
             ->discoverPages(in: app_path('Filament/App/Pages'), for: 'App\\Filament\\App\\Pages')
-            ->pages([Dashboard::class])
             ->discoverWidgets(in: app_path('Filament/App/Widgets'), for: 'App\\Filament\\App\\Widgets')
             ->middleware([
                 EncryptCookies::class,
@@ -53,6 +52,8 @@ class AppPanelProvider extends PanelProvider
                 DispatchServingFilamentEvent::class,
             ])
             ->authMiddleware([
+                // First: company code never runs inside a crossing left open earlier in the request.
+                ForbidCrossTenantAccess::class,
                 // Before Authenticate so a suspended company is logged out with a message, not a 403.
                 EnsureTenantIsActive::class,
                 Authenticate::class,

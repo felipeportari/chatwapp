@@ -206,3 +206,53 @@ Decisões pequenas tomadas durante a implementação. Cada item diz o que foi de
 63. **Ações no cabeçalho.** Finalizar e Reabrir ficam visíveis (só ícone abaixo de telas 2xl); Transferir e
     Nota interna ficam no menu "Mais ações". Uma ação recusada pela regra de negócio (ex.: destino igual) mostra
     um aviso e mantém o modal aberto.
+
+## Fase 6: respostas rápidas, etiquetas, configurações, contatos e painéis
+
+64. **Respostas rápidas.** Atalho por empresa, gravado em minúsculas e sem a "/" inicial (único por
+    `tenant_id`). Admin e supervisor cadastram; todos usam. No campo de mensagem, "/" abre a lista filtrada pelo
+    atalho; setas, Enter ou Tab escolhem. O servidor preenche as variáveis ao carregar a conversa e o texto
+    final entra no campo, então o atendente vê e pode editar antes de enviar.
+65. **Variáveis.** `{{nome}}` (nome salvo, senão o nome do perfil), `{{protocolo}}` e `{{atendente}}`. Valor
+    vazio some e a pontuação em volta é ajustada ("Olá, {{nome}}!" sem nome vira "Olá!"). Texto sem variável é
+    enviado exatamente como foi escrito.
+66. **Etiquetas** são da empresa (nome único por `tenant_id`, cor de uma lista fixa) e ficam no contato, não na
+    conversa: valem para todos os atendimentos dele. A tabela `contact_tag` tem `tenant_id` e FKs compostas para
+    os dois lados, então não há como ligar contato e etiqueta de empresas diferentes. Admin e supervisor
+    cadastram; quem vê a conversa marca e desmarca no painel do contato. A lista de conversas filtra por etiqueta.
+67. **Contatos** são uma agenda da empresa: todos veem e editam nome, etiquetas e observações. A tela não cria
+    nem exclui (contatos nascem de mensagens ou de "Nova conversa"). "Abrir conversa" leva ao atendimento mais
+    recente que o usuário pode ver; se não houver, o botão não aparece.
+68. **Configurações** só para admin: fuso da empresa, confirmação de leitura, assinatura, horário de
+    atendimento e mensagens automáticas. Ao salvar, campos ocultos (mensagem de uma opção desligada) mantêm o
+    valor gravado em vez de serem apagados.
+69. **Horário de atendimento** é relógio de parede no fuso da empresa, por dia ISO (1 = segunda), com início e
+    fim no mesmo dia. Desligado (ou nunca configurado) significa sempre aberto.
+70. **Mensagens automáticas.** Saudação: conversa nova criada pelo cliente dentro do horário. Ausência: fora do
+    horário, enquanto a conversa está aguardando. Encerramento: ao finalizar. Cada uma vai no máximo uma vez por
+    conversa: a coluna `*_sent_at` é reservada com um UPDATE condicional antes do envio, então webhook repetido
+    ou dois workers não duplicam. Não vão para mensagens com mais de 10 minutos (histórico chegando depois de o
+    celular ficar offline), nem para empresa suspensa, nem por conexão excluída.
+71. **Como a mensagem automática aparece.** Sai sem assinatura, sem atendente (`user_id` nulo) e marcada como
+    automática; não conta como primeira resposta nem altera não lidas. O encerramento pode usar `{{atendente}}`
+    (quem finalizou); saudação e ausência não têm atendente.
+72. **Exclusão de setor** é recusada (com aviso) enquanto houver conexão, inclusive excluída, ou conversa
+    apontando para ele, para não deixar histórico sem setor.
+73. **Painel da empresa.** Todos os números partem das conversas que o usuário pode ver (mesma regra da tela de
+    atendimento): o atendente vê os próprios números e a fila dos seus setores; volume por atendente, por setor
+    e situação das conexões são só para admin e supervisor. Os períodos são calculados no fuso da empresa e
+    são meio abertos (`>= início` e `< fim`), então nada conta em dois dias.
+74. **Primeira resposta média** considera conversas abertas pelo cliente no período que já tiveram resposta
+    humana. Ficam de fora as iniciadas pelo atendente (evento "started") e as com `first_response_at` anterior
+    a `created_at` (diferença de relógio entre o WhatsApp e o servidor).
+75. **Painel da plataforma** mostra só contagens (empresas, conexões por status, mensagens por dia e uso por
+    empresa contra os limites do plano). Nenhum conteúdo de conversa, contato ou mensagem aparece para o admin
+    da plataforma. As consultas atravessam empresas pelo contexto aberto no middleware do painel admin.
+76. **Travessia do painel da plataforma nas requisições do Livewire.** O Livewire roda o middleware persistente
+    do painel num pipeline que não faz nada e só depois processa o componente, então um `CrossTenant::run()` em
+    volta do `$next()` já estaria fechado quando os widgets (carregados sob demanda) consultam. Nessas
+    requisições o middleware da plataforma abre a travessia até o fim da requisição
+    (`CrossTenant::openForRestOfRequest()`; o contexto é um binding com escopo de requisição). O painel da empresa
+    começa com `ForbidCrossTenantAccess`, que fecha qualquer travessia aberta antes, e o Filament já recusa (404)
+    uma requisição com componentes de dois painéis. Os testes em `tests/Isolation/PlatformLivewireTest.php`
+    passam pelo endpoint real do Livewire, porque `Livewire::test()` não executa middleware persistente.

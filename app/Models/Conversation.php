@@ -27,6 +27,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $last_message_at
  * @property Carbon|null $first_response_at
  * @property Carbon|null $closed_at
+ * @property Carbon|null $greeting_sent_at
+ * @property Carbon|null $away_sent_at
+ * @property Carbon|null $closing_sent_at
  * @property Carbon $created_at
  * @property-read Contact $contact
  * @property-read Instance $instance
@@ -57,6 +60,9 @@ class Conversation extends Model
             'last_message_at' => 'datetime',
             'first_response_at' => 'datetime',
             'closed_at' => 'datetime',
+            'greeting_sent_at' => 'datetime',
+            'away_sent_at' => 'datetime',
+            'closing_sent_at' => 'datetime',
         ];
     }
 

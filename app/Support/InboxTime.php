@@ -43,6 +43,24 @@ class InboxTime
         return $at ? $at->copy()->setTimezone($timezone)->format('d/m/Y H:i') : '—';
     }
 
+    /**
+     * "45 s", "4 min", "1 h 05 min".
+     */
+    public static function duration(?float $seconds): string
+    {
+        if ($seconds === null) {
+            return '—';
+        }
+
+        $seconds = (int) round($seconds);
+
+        return match (true) {
+            $seconds < 60 => $seconds.' s',
+            $seconds < 3600 => intdiv($seconds, 60).' min',
+            default => intdiv($seconds, 3600).' h '.str_pad((string) intdiv($seconds % 3600, 60), 2, '0', STR_PAD_LEFT).' min',
+        };
+    }
+
     public static function size(?int $bytes): string
     {
         if (! $bytes) {

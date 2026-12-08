@@ -126,9 +126,24 @@ class OutboundMessenger
     }
 
     /**
+     * Greeting, away and closing messages: no agent, no signature, and they do not
+     * count as the first response. Callers decide when (see AutoMessages).
+     */
+    public function sendAutomated(Conversation $conversation, string $text): ?Message
+    {
+        $text = trim($text);
+
+        if ($text === '' || $conversation->instance->trashed()) {
+            return null;
+        }
+
+        return $this->queue($conversation, null, ['type' => MessageType::Text, 'body' => $text, 'automated' => true], null);
+    }
+
+    /**
      * @param  array<string, mixed>  $attributes
      */
-    private function queue(Conversation $conversation, User $user, array $attributes, ?Message $quoted): Message
+    private function queue(Conversation $conversation, ?User $user, array $attributes, ?Message $quoted): Message
     {
         // A quote must point to a confirmed message of the same contact and connection.
         if ($quoted && ($quoted->contact_id !== $conversation->contact_id || $quoted->instance_id !== $conversation->instance_id || ! $quoted->wa_message_id)) {
@@ -141,7 +156,7 @@ class OutboundMessenger
                 'conversation_id' => $conversation->id,
                 'contact_id' => $conversation->contact_id,
                 'instance_id' => $conversation->instance_id,
-                'user_id' => $user->id,
+                'user_id' => $user?->id,
                 'direction' => MessageDirection::Out,
                 'status' => MessageStatus::Pending,
                 'quoted_message_id' => $quoted?->id,
@@ -152,9 +167,17 @@ class OutboundMessenger
             $conversation->forceFill([
                 'last_message_at' => $message->sent_at,
                 'last_message_preview' => mb_substr($message->preview(), 0, 200),
-                'unread_count' => 0,
-                'first_response_at' => $conversation->first_response_at ?? $message->sent_at,
-            ])->save();
+            ]);
+
+            // An agent writing has seen the conversation; an automatic message has not.
+            if ($user) {
+                $conversation->forceFill([
+                    'unread_count' => 0,
+                    'first_response_at' => $conversation->first_response_at ?? $message->sent_at,
+                ]);
+            }
+
+            $conversation->save();
 
             return $message;
         });

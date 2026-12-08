@@ -7,6 +7,7 @@ use App\Livewire\Inbox\Concerns\InteractsWithInbox;
 use App\Models\Conversation;
 use App\Models\Department;
 use App\Models\Instance;
+use App\Models\Tag;
 use App\Services\Conversations\ConversationVisibility;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -37,6 +38,8 @@ class ConversationList extends Component
     public ?int $departmentId = null;
 
     public ?int $instanceId = null;
+
+    public ?int $tagId = null;
 
     public int $limit = 40;
 
@@ -114,7 +117,7 @@ class ConversationList extends Component
     public function render(): View
     {
         $conversations = $this->query()
-            ->with(['contact', 'user:id,name', 'department:id,name', 'instance:id,label'])
+            ->with(['contact.tags', 'user:id,name', 'department:id,name', 'instance:id,label'])
             ->limit($this->limit + 1)
             ->get();
 
@@ -125,6 +128,7 @@ class ConversationList extends Component
             'tabs' => $this->tabs(),
             'departments' => $this->departments(),
             'instances' => Instance::query()->orderBy('label')->pluck('label', 'id'),
+            'tags' => Tag::query()->orderBy('name')->pluck('name', 'id'),
             'timezone' => $this->timezone(),
         ]);
     }
@@ -171,6 +175,11 @@ class ConversationList extends Component
 
         if ($this->instanceId) {
             $query->where('instance_id', $this->instanceId);
+        }
+
+        if ($this->tagId) {
+            // The tags relation carries the tenant scope: another company's tag id matches nothing.
+            $query->whereHas('contact.tags', fn (Builder $tags) => $tags->whereKey($this->tagId));
         }
 
         return $query;

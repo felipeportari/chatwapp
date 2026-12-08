@@ -9,12 +9,14 @@ use App\Models\Conversation;
 use App\Models\ConversationEvent;
 use App\Models\Department;
 use App\Models\Message;
+use App\Models\QuickReply;
 use App\Models\User;
 use App\Services\Conversations\ConversationActionException;
 use App\Services\Conversations\ConversationVisibility;
 use App\Services\Conversations\ConversationWorkflow;
 use App\Services\Outbound\OutboundMessageException;
 use App\Services\Outbound\OutboundMessenger;
+use App\Support\MessageTemplate;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
@@ -327,11 +329,14 @@ class ConversationThread extends Component implements HasActions, HasSchemas
             ->limit(500)
             ->get();
 
+        $canReply = $user->can('reply', $conversation);
+
         return view('livewire.inbox.conversation-thread', [
             'conversation' => $conversation,
             'timeline' => $this->timeline($messages, $events),
             'hasOlder' => $hasOlder,
-            'canReply' => $user->can('reply', $conversation),
+            'canReply' => $canReply,
+            'quickReplies' => $canReply ? $this->quickReplies($conversation) : [],
             'canAssume' => $user->can('assume', $conversation),
             'replyTo' => $this->replyToId ? $this->readableMessage($this->replyToId) : null,
             'timezone' => $this->timezone(),
@@ -364,6 +369,25 @@ class ConversationThread extends Component implements HasActions, HasSchemas
         return $items
             ->sort(fn ($a, $b) => [$at($a)->getTimestamp(), $rank($a), $a->id] <=> [$at($b)->getTimestamp(), $rank($b), $b->id])
             ->values();
+    }
+
+    /**
+     * Quick replies with the variables already filled for this conversation and user.
+     *
+     * @return list<array{shortcut: string, body: string}>
+     */
+    private function quickReplies(Conversation $conversation): array
+    {
+        return QuickReply::query()
+            ->orderBy('shortcut')
+            ->limit(300)
+            ->get()
+            ->map(fn (QuickReply $reply) => [
+                'shortcut' => $reply->shortcut,
+                'body' => MessageTemplate::render($reply->body, $conversation, $this->user()),
+            ])
+            ->values()
+            ->all();
     }
 
     /**

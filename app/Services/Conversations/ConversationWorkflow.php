@@ -23,7 +23,10 @@ use Illuminate\Support\Facades\Gate;
  */
 class ConversationWorkflow
 {
-    public function __construct(private readonly ConversationRouter $router) {}
+    public function __construct(
+        private readonly ConversationRouter $router,
+        private readonly AutoMessages $autoMessages,
+    ) {}
 
     /**
      * Takes a waiting conversation. Atomic: when two agents click at once, one wins.
@@ -112,6 +115,7 @@ class ConversationWorkflow
         });
 
         event(ConversationUpdated::from($conversation, 'closed'));
+        $this->autoMessages->afterClose($conversation, $user);
 
         return $conversation;
     }

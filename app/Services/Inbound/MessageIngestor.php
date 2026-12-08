@@ -12,6 +12,7 @@ use App\Models\Contact;
 use App\Models\Conversation;
 use App\Models\Instance;
 use App\Models\Message;
+use App\Services\Conversations\AutoMessages;
 use App\Services\Conversations\ConversationRouter;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Cache;
@@ -34,6 +35,7 @@ class MessageIngestor
         private readonly ContactResolver $contacts,
         private readonly ConversationRouter $conversations,
         private readonly StatusStash $statusStash,
+        private readonly AutoMessages $autoMessages,
     ) {}
 
     public static function outboundLockKey(Instance $instance): string
@@ -79,6 +81,7 @@ class MessageIngestor
         if ($message->wasRecentlyCreated) {
             $this->touchConversation($conversation, $message, inbound: true);
             event(ConversationUpdated::from($conversation->fresh(), $created ? 'created' : 'message'));
+            $this->autoMessages->afterInbound($conversation, $message, $created);
         }
 
         return $message;

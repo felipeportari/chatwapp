@@ -2,6 +2,7 @@
 
 namespace App\Tenancy;
 
+use App\Http\Middleware\ForbidCrossTenantAccess;
 use Closure;
 
 /**
@@ -23,5 +24,20 @@ final class CrossTenant
     public static function run(Closure $callback): mixed
     {
         return app(TenantContext::class)->runCrossTenant($callback);
+    }
+
+    /**
+     * Opens the crossing until the request ends, without a closure to wrap.
+     *
+     * Only for the platform panel middleware on Livewire update requests:
+     * Livewire runs a panel's persistent middleware through a pipeline that
+     * does nothing and handles the component afterwards, so a crossing opened
+     * by run() around $next() would already be closed. The company panel
+     * closes it again ({@see ForbidCrossTenantAccess}),
+     * and the context is a scoped binding that does not outlive the request.
+     */
+    public static function openForRestOfRequest(): void
+    {
+        app(TenantContext::class)->openCrossTenant();
     }
 }

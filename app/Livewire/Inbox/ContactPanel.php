@@ -4,6 +4,7 @@ namespace App\Livewire\Inbox;
 
 use App\Livewire\Inbox\Concerns\InteractsWithInbox;
 use App\Models\Conversation;
+use App\Models\Tag;
 use App\Services\Conversations\ConversationVisibility;
 use Filament\Notifications\Notification;
 use Illuminate\Contracts\View\View;
@@ -25,11 +26,15 @@ class ContactPanel extends Component
 
     public string $notes = '';
 
+    /** @var list<int> */
+    public array $tagIds = [];
+
     public function mount(): void
     {
         $contact = $this->conversation()->contact;
         $this->name = (string) $contact->name;
         $this->notes = (string) $contact->notes;
+        $this->tagIds = $contact->tags()->pluck('tags.id')->map(fn ($id) => (int) $id)->all();
     }
 
     /**
@@ -58,12 +63,19 @@ class ContactPanel extends Component
         $data = $this->validate([
             'name' => ['nullable', 'string', 'max:120'],
             'notes' => ['nullable', 'string', 'max:5000'],
-        ], [], ['name' => 'nome', 'notes' => 'observações']);
+            'tagIds' => ['array', 'max:50'],
+            'tagIds.*' => ['integer'],
+        ], [], ['name' => 'nome', 'notes' => 'observações', 'tagIds' => 'etiquetas']);
 
         $contact->forceFill([
             'name' => trim((string) $data['name']) ?: null,
             'notes' => trim((string) $data['notes']) ?: null,
         ])->save();
+
+        // Only this company's tags exist through the scope; foreign ids are dropped.
+        $tagIds = Tag::query()->whereKey($data['tagIds'] ?? [])->pluck('id')->all();
+        $contact->tags()->sync($tagIds);
+        $this->tagIds = array_map('intval', $tagIds);
 
         Notification::make()->success()->title('Contato salvo.')->send();
     }
@@ -92,6 +104,7 @@ class ContactPanel extends Component
             'contact' => $conversation->contact,
             'history' => $history,
             'canEdit' => $user->can('update', $conversation->contact),
+            'tags' => Tag::query()->orderBy('name')->get(['id', 'name', 'color']),
             'timezone' => $this->timezone(),
         ]);
     }

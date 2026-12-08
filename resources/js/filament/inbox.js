@@ -91,8 +91,13 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
-    // Composer: emoji insertion at the cursor, auto-growing textarea.
-    Alpine.data('inboxComposer', () => ({
+    // Composer: emoji insertion at the cursor, auto-growing textarea and quick
+    // replies (typing "/" at the start lists them; ↑/↓, Enter or Tab to pick).
+    Alpine.data('inboxComposer', (replies = []) => ({
+        replies,
+        query: null,
+        active: 0,
+
         emojis: [
             '😀', '😄', '😁', '😂', '🤣', '😊', '😇', '🙂', '😉', '😍', '🥰', '😘', '😋', '😎', '🤩', '🤔',
             '🤗', '😅', '😢', '😭', '😡', '😱', '🥲', '😴', '👍', '👎', '👏', '🙏', '💪', '👋', '👌', '✌️',
@@ -108,6 +113,61 @@ document.addEventListener('alpine:init', () => {
             input.dispatchEvent(new Event('input', { bubbles: true }))
             input.focus()
             input.selectionStart = input.selectionEnd = start + emoji.length
+        },
+
+        get matches() {
+            if (this.query === null) {
+                return []
+            }
+            const query = this.query.toLowerCase()
+            return this.replies
+                .filter((reply) => reply.shortcut.includes(query))
+                .sort((a, b) => Number(b.shortcut.startsWith(query)) - Number(a.shortcut.startsWith(query)))
+                .slice(0, 8)
+        },
+
+        typed() {
+            this.grow()
+            const found = this.$refs.input.value.match(/^\/(\S*)$/)
+            this.query = found && this.replies.length ? found[1] : null
+            this.active = 0
+        },
+
+        keydown(event) {
+            const count = this.matches.length
+
+            if (this.query !== null && event.key === 'Escape') {
+                event.preventDefault()
+                this.query = null
+                return
+            }
+
+            if (count) {
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                    event.preventDefault()
+                    this.active = (this.active + (event.key === 'ArrowDown' ? 1 : count - 1)) % count
+                    return
+                }
+                if ((event.key === 'Enter' && ! event.shiftKey) || event.key === 'Tab') {
+                    event.preventDefault()
+                    this.pick(this.matches[this.active])
+                    return
+                }
+            }
+
+            if (event.key === 'Enter' && ! event.shiftKey) {
+                event.preventDefault()
+                this.submit()
+            }
+        },
+
+        pick(reply) {
+            const input = this.$refs.input
+            input.value = reply.body
+            input.dispatchEvent(new Event('input', { bubbles: true }))
+            this.query = null
+            input.focus()
+            input.selectionStart = input.selectionEnd = input.value.length
         },
 
         grow() {

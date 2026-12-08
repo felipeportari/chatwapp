@@ -56,6 +56,22 @@ class Tenant extends Model
         return $this->hasMany(User::class);
     }
 
+    /**
+     * @return HasMany<Instance, $this>
+     */
+    public function instances(): HasMany
+    {
+        return $this->hasMany(Instance::class);
+    }
+
+    /**
+     * @return HasMany<Message, $this>
+     */
+    public function messages(): HasMany
+    {
+        return $this->hasMany(Message::class);
+    }
+
     public function mediaDirectory(): string
     {
         return 'tenants/'.$this->id;
