@@ -212,6 +212,31 @@ test('the same WhatsApp number in two companies gives two independent contacts a
     }
 });
 
+test('a lid learned from a status update stays in the company that received it', function () {
+    Event::fake([ConversationUpdated::class, MessageUpdated::class]);
+    fakeEvolution();
+    $instanceA = makeInstance($this->tenantA, [], fn ($f) => $f->connected('5511900000002'));
+    $instanceB = makeInstance($this->tenantB, [], fn ($f) => $f->connected('5511900000001'));
+
+    // Company B already knows this person only by lid.
+    receive($instanceB, 'messages.upsert.lid-only');
+
+    // Company A talks to the same person by phone and learns the lid from a status update.
+    receive($instanceA, 'messages.upsert.text');
+    receive($instanceA, 'send.message.text');
+    receive($instanceA, 'messages.update.delivered');
+
+    $contactA = asTenant($this->tenantA, fn () => Contact::where('jid', '5511912345678@s.whatsapp.net')->sole());
+    $contactB = asTenant($this->tenantB, fn () => Contact::sole());
+
+    expect($contactA->lid)->toBe('128402937461234@lid')
+        ->and($contactB->lid)->toBe('128402937461234@lid')
+        ->and($contactB->jid)->toBeNull() // B's contact is not merged with, nor completed by, A's data
+        ->and(asTenant($this->tenantB, fn () => Message::count()))->toBe(1)
+        ->and(asTenant($this->tenantB, fn () => Contact::count()))->toBe(1)
+        ->and(asTenant($this->tenantA, fn () => Contact::where('lid', '128402937461234@lid')->count()))->toBe(1);
+});
+
 test('the per-user notification channel only authorizes that user', function () {
     expect(channelAllows($this->adminA, "App.Models.User.{$this->adminA->id}"))->toBeTrue()
         ->and(channelAllows($this->adminB, "App.Models.User.{$this->adminA->id}"))->toBeFalse();

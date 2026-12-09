@@ -2,12 +2,11 @@
     "event": "connection.update",
     "instance": "{{instance}}",
     "data": {
-        "instance": "{{instance}}",
         "wuid": "5511987654321@s.whatsapp.net",
-        "profileName": "Loja Exemplo",
-        "profilePictureUrl": null,
         "state": "open",
-        "statusReason": 200
+        "instance": "{{instance}}",
+        "statusReason": 200,
+        "profilePictureUrl": "https://pps.whatsapp.net/v/t61.24694-24/own-avatar.jpg"
     },
     "destination": "http://host.docker.internal:8000/webhooks/evolution/{{token}}",
     "date_time": "2026-12-07T21:15:00.000Z",

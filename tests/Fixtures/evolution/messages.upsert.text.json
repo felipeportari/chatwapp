@@ -3,9 +3,12 @@
     "instance": "{{instance}}",
     "data": {
         "key": {
-            "remoteJid": "5511912345678@s.whatsapp.net",
+            "id": "3EB0C431C26A1916E6A1",
             "fromMe": false,
-            "id": "3EB0C431C26A1916E6A1"
+            "remoteJid": "5511912345678@s.whatsapp.net",
+            "participant": null,
+            "remoteJidAlt": "5511912345678@s.whatsapp.net",
+            "addressingMode": "lid"
         },
         "pushName": "Maria Cliente",
         "status": "DELIVERY_ACK",
@@ -15,7 +18,6 @@
                 "deviceListMetadataVersion": 2
             }
         },
-        "contextInfo": null,
         "messageType": "conversation",
         "messageTimestamp": 1796688000,
         "instanceId": "4d99ce76-8b2b-47c4-8d73-769f180d7d5b",

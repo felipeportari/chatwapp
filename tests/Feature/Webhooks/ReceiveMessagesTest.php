@@ -198,6 +198,22 @@ test('@lid: a lid-only contact is merged when the phone identity appears, never 
     });
 });
 
+test('@lid: status updates teach the contact its lid, so a later lid-only message is not a new contact', function () {
+    receive($this->instance, 'messages.upsert.text');      // contact by phone
+    receive($this->instance, 'send.message.text');         // our reply
+    receive($this->instance, 'messages.update.delivered'); // real status updates name the chat by @lid
+
+    inTenant(fn () => expect(Contact::sole()->lid)->toBe('128402937461234@lid'));
+
+    receive($this->instance, 'messages.upsert.lid-only');
+
+    inTenant(function () {
+        expect(Contact::count())->toBe(1)
+            ->and(Conversation::count())->toBe(1)
+            ->and(Message::where('direction', 'in')->count())->toBe(2);
+    });
+});
+
 test('a message typed on the phone enters the conversation as outgoing without agent', function () {
     receive($this->instance, 'messages.upsert.text');
     receive($this->instance, 'messages.upsert.fromme');
@@ -311,15 +327,19 @@ test('revoked messages are flagged, not removed', function () {
         ->and($message->preview())->toBe('🚫 Mensagem apagada');
 });
 
-test('contacts.update refreshes known contacts only', function () {
+test('contact events only refresh the photo of known contacts', function () {
+    // Pairing sends the phone's whole address book, groups included: none of it becomes a contact.
+    receive($this->instance, 'contacts.upsert');
     receive($this->instance, 'contacts.update');
     inTenant(fn () => expect(Contact::count())->toBe(0));
 
     receive($this->instance, 'messages.upsert.text');
+    receive($this->instance, 'contacts.upsert');
     receive($this->instance, 'contacts.update');
 
+    // Their pushName is the address-book name (or just the digits): the profile name from messages stays.
     $contact = inTenant(fn () => Contact::sole());
-    expect($contact->push_name)->toBe('Maria C. Souza')
+    expect($contact->push_name)->toBe('Maria Cliente')
         ->and($contact->avatar_url)->toBe('https://pps.whatsapp.net/v/t61.24694-24/avatar.jpg');
 });
 

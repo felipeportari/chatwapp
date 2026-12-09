@@ -116,7 +116,7 @@ Decisões pequenas tomadas durante a implementação. Cada item diz o que foi de
 38. **Reações** viram mensagem do tipo reação ligada à mensagem alvo, na conversa da mensagem alvo,
     sem contar como não lida.
 39. **Eventos de contato** só atualizam contatos existentes (nome e foto `https`). A agenda do celular
-    não cria contatos.
+    não cria contatos. O nome deixou de vir deles: veja a 81.
 40. **Empresa suspensa continua recebendo.** As mensagens são gravadas; o bloqueio é de acesso e envio.
 41. **Mídia.** Baixada em job (fila `media`, 4 tentativas) pela Evolution, gravada no disco privado em
     `tenants/{id}/media/AAAA/MM/{uuid}.{ext}` e servida só por `/app/media/{id}`, que passa pelo escopo de
@@ -270,3 +270,17 @@ Decisões pequenas tomadas durante a implementação. Cada item diz o que foi de
     projeto para agentes.
 79. **Testes sem HTTP real.** `Tests\TestCase` liga `Http::preventStrayRequests()` em todos os testes: uma chamada
     não simulada à Evolution (ou a qualquer outro serviço) falha o teste em vez de passar despercebida.
+80. **O envelope do webhook não é gravado inteiro.** A Evolution repete em `destination` a URL do webhook, que
+    contém o token do webhook. O controller remove `destination` (além de `apikey`) antes de gravar em
+    `webhook_events`, e uma migração limpou os eventos já gravados. O `date_time` do envelope continua guardado,
+    mas não é usado: vem no horário local do container com sufixo `Z`.
+81. **Eventos de contato só atualizam a foto** (ajusta a 39). No `contacts.upsert`/`contacts.update` o `pushName`
+    é o nome da agenda do celular conectado (ou o nome verificado, ou só os dígitos), não o nome que o cliente
+    escolheu. Gravar isso mostraria a agenda do aparelho no app. O nome do perfil continua vindo das mensagens.
+    Ao parear, a Evolution manda a agenda inteira, grupos incluídos; nada disso vira contato.
+82. **O @lid também é aprendido pelos status.** Num número pareado, o `messages.upsert` chega com `remoteJid` e
+    `remoteJidAlt` iguais ao telefone (o lid se perde na troca que a Evolution faz), enquanto o
+    `messages.update` nomeia a conversa pelo `@lid`. Quando um status chega para uma mensagem de um contato
+    com telefone, o app grava o lid nesse contato (com as regras da resolução de contatos, inclusive a fusão
+    com um contato só-lid da mesma empresa). Assim, uma mensagem que chegue depois só com o lid não cria um
+    segundo contato. O lid aprendido fica na empresa que recebeu o status.

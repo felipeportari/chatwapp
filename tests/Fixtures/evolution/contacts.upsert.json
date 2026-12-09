@@ -1,0 +1,29 @@
+{
+    "event": "contacts.upsert",
+    "instance": "{{instance}}",
+    "data": [
+        {
+            "pushName": "Grupo da Obra",
+            "remoteJid": "120363000000000001@g.us",
+            "instanceId": "4d99ce76-8b2b-47c4-8d73-769f180d7d5b",
+            "profilePicUrl": null
+        },
+        {
+            "pushName": "Maria (agenda do celular)",
+            "remoteJid": "5511912345678@s.whatsapp.net",
+            "instanceId": "4d99ce76-8b2b-47c4-8d73-769f180d7d5b",
+            "profilePicUrl": null
+        },
+        {
+            "pushName": "5511955554444",
+            "remoteJid": "5511955554444@s.whatsapp.net",
+            "instanceId": "4d99ce76-8b2b-47c4-8d73-769f180d7d5b",
+            "profilePicUrl": null
+        }
+    ],
+    "destination": "http://host.docker.internal:8000/webhooks/evolution/{{token}}",
+    "date_time": "2026-12-08T21:42:29.112Z",
+    "sender": "5511987654321@s.whatsapp.net",
+    "server_url": "http://localhost:8081",
+    "apikey": "instance-token-must-never-be-stored"
+}

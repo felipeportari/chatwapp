@@ -61,6 +61,7 @@ Toda chamada passa por `App\Services\Evolution\EvolutionClient`.
 - Na v2.3.8, `event` chega minúsculo e com ponto (`messages.upsert`). Mesmo assim o app normaliza
   (minúsculas, `_` → `.`) antes de rotear, para aceitar também `MESSAGES_UPSERT`.
 - **`apikey` é o token da instância.** O controller remove esse campo antes de gravar em `webhook_events`.
+- **`destination` é a URL do webhook, com o token do webhook.** Também é removido antes de gravar (decisão 80). ✅
 - `date_time` vem no horário local do container, mas com sufixo `Z`. **Não é confiável.** O app usa
   `messageTimestamp` (epoch em segundos) para as mensagens e o próprio relógio para o resto.
 - `sender` pode não vir.
@@ -80,31 +81,33 @@ Quando o limite de QR é atingido (`QRCODE_LIMIT`, 30 no compose), chega
 ### `connection.update` ✅📄
 
 - `{instance, state: "connecting", statusReason: 200}` ✅
-- `{instance, wuid: "5511...@s.whatsapp.net", profileName, profilePictureUrl, state: "open", statusReason}` 📄
-  (`wuid` vem sem o sufixo `:device`)
+- `{instance, wuid: "5511...@s.whatsapp.net", profilePictureUrl: "https://...", state: "open", statusReason: 200}` ✅
+  (`wuid` vem sem o sufixo `:device`). `profileName` só vem quando a Evolution já sabe o nome da conta
+  (`getProfileName`); no primeiro pareamento não veio. 📄
 - `{instance, state: "close", statusReason: 401|428|...}` 📄
 - `state: "refused"` 📄
 
 O app trata `open` como connected, `connecting` como connecting e todo o resto como disconnected.
 
-## Mensagens (webhook) 📄 — a confirmar com payload real
+## Mensagens (webhook)
 
-Os formatos abaixo vêm do código-fonte da v2.3.8. Os fixtures em `tests/Fixtures/evolution` foram
-montados a partir deles. Quando houver um número pareado, eles serão trocados por capturas reais e
-esta seção ganha ✅.
+Capturado com número pareado em 08/12/2026 (✅): texto recebido, `send.message` de um envio pelo app,
+`messages.update` e a sincronização de contatos. O resto (mídia, citação, reação, exclusão) ainda vem
+só do código-fonte (📄); os fixtures correspondentes estão marcados em `tests/Fixtures/evolution/README.md`.
 
 ### `messages.upsert` e `send.message`
 
 `data` é um objeto (um item). O handler aceita também lista e `{messages: [...]}`, por segurança.
 
+Texto recebido de um Android ✅:
+
 ```json
 {
-  "key": {"remoteJid": "5511...@s.whatsapp.net", "fromMe": false, "id": "3EB0...",
-          "remoteJidAlt": "1284...@lid", "addressingMode": "pn"},
-  "pushName": "Maria Cliente",
+  "key": {"id": "AC67...", "fromMe": false, "remoteJid": "5511...@s.whatsapp.net", "participant": null,
+          "remoteJidAlt": "5511...@s.whatsapp.net", "addressingMode": "lid"},
+  "pushName": "Nome do perfil",
   "status": "DELIVERY_ACK",
-  "message": {"conversation": "texto", "messageContextInfo": {}},
-  "contextInfo": {"stanzaId": "3EB0...", "participant": "...", "quotedMessage": {}},
+  "message": {"conversation": "Oi", "messageContextInfo": {"messageSecret": [], "deviceListMetadata": {}}},
   "messageType": "conversation",
   "messageTimestamp": 1796688000,
   "instanceId": "...",
@@ -112,13 +115,16 @@ esta seção ganha ✅.
 }
 ```
 
-- **@lid.** Quando `remoteJid` é `@lid` e existe `remoteJidAlt` com o telefone, a Evolution troca os dois
-  antes de emitir: `remoteJid` vira o telefone e `remoteJidAlt` o lid. O `addressingMode` continua `lid`.
-  O app não depende disso: junta `remoteJid` e `remoteJidAlt` e separa por sufixo (`@s.whatsapp.net`
-  ou `@lid`). Pode chegar só o lid, sem telefone.
+Uma resposta citada traz também `contextInfo: {stanzaId, participant, quotedMessage}` 📄.
+
+- **@lid.** Quando `remoteJid` é `@lid` e existe `remoteJidAlt` com o telefone, a Evolution põe o telefone
+  em `remoteJid`. Na captura real, `remoteJidAlt` **também** veio com o telefone: o lid não aparece no
+  upsert. ✅ O `addressingMode` continua `lid`. O app junta `remoteJid` e `remoteJidAlt` e separa por
+  sufixo (`@s.whatsapp.net` ou `@lid`). Pode chegar só o lid, sem telefone 📄.
 - **`send.message`** é emitido pela própria Evolution ao enviar (`sendText`, `sendMedia`...), às vezes
-  **antes** de a resposta HTTP do envio voltar. Tem o mesmo formato do upsert, com `fromMe: true`,
-  `pushName: "Você"` e `status: "PENDING"`.
+  **antes** de a resposta HTTP do envio voltar. Formato real ✅: `key` só com `{id, fromMe: true, remoteJid}`,
+  `pushName: "Você"`, `status: "PENDING"`, `source: "web"`, `message` só com o conteúdo e `contextInfo`
+  com `{mentionedJid, groupMentions, disappearingMode, ephemeralSettingTimestamp}`.
 - Mensagens enviadas pelo celular chegam como `messages.upsert` com `fromMe: true`.
 - `messageType` é a chave de `message`: `conversation`, `extendedTextMessage`, `imageMessage`,
   `videoMessage`, `ptvMessage`, `audioMessage` (`ptt: true` para áudio de voz), `documentMessage`,
@@ -135,9 +141,13 @@ esta seção ganha ✅.
 ### `messages.update`
 
 ```json
-{"keyId": "3EB0...", "remoteJid": "...", "fromMe": true, "participant": null, "status": "READ",
+{"keyId": "3EB0...", "remoteJid": "1284...@lid", "fromMe": true, "status": "DELIVERY_ACK",
  "instanceId": "...", "messageId": "<id interno da Evolution>"}
 ```
+
+Na captura real ✅: sem `participant`; `remoteJid` é o **@lid** do contato, mesmo para uma mensagem enviada
+ao telefone (o app aprende o lid por aqui, decisão 82); o `DELIVERY_ACK` chegou **antes** dos
+`SERVER_ACK`, e o `SERVER_ACK` veio repetido três vezes.
 
 Status: `ERROR`, `PENDING`, `SERVER_ACK`, `DELIVERY_ACK`, `READ`, `PLAYED` (strings; o app aceita
 também os números 0–5 do Baileys). Mapeamento: `PENDING` → pending, `SERVER_ACK` → sent,
@@ -152,14 +162,24 @@ Um update pode chegar antes da mensagem (corrida com o `send.message`); o app gu
 
 ### `contacts.update` / `contacts.upsert`
 
-`{"remoteJid": "...", "pushName": "...", "profilePicUrl": "https://...", "instanceId": "..."}` (objeto ou
-lista). O app só atualiza contatos que já existem; não cria contato a partir da agenda.
+Lista de `{"remoteJid": "...", "pushName": "...", "profilePicUrl": "https://..." | null, "instanceId": "..."}` ✅.
+O handler aceita também um objeto.
 
-## Envio 📄 — a confirmar com número pareado
+- Ao parear chega a agenda inteira do celular, **grupos incluídos** (`@g.us`), em vários `contacts.upsert`
+  com `profilePicUrl: null`; logo depois, `contacts.update` com a mesma lista e a foto buscada. ✅
+- `pushName` aqui é `contact.name || contact.verifiedName || dígitos do número` 📄: o nome **da agenda do
+  celular conectado**, não o nome do perfil. O app só atualiza a foto de contatos que já existem
+  (decisão 81).
+- Durante essa sincronização a Evolution registra erros internos `[OnWhatsappCache] PrismaClientKnownRequestError`
+  no próprio log. Não afetam os webhooks.
 
-Todas as rotas abaixo usam o token da instância.
+## Envio
 
-- `POST /message/sendText/{name}`: `{number, text, quoted?}`.
+Todas as rotas abaixo usam o token da instância. Com número pareado, só o envio de texto pelo app foi
+exercitado até agora; o resto continua 📄.
+
+- `POST /message/sendText/{name}`: `{number, text, quoted?}`. ✅ (texto com assinatura do atendente,
+  entregue, com o `send.message` e os status de volta.)
 - `POST /message/sendMedia/{name}`: `{number, mediatype: image|video|document|audio|ptv, mimetype, media (base64
   sem prefixo ou URL), fileName?, caption?, quoted?}`. Imagens são convertidas para JPEG pela própria Evolution.
 - `POST /message/sendWhatsAppAudio/{name}`: `{number, audio (base64 ou URL), quoted?}`. Converte para

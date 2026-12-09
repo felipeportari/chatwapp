@@ -37,7 +37,7 @@ test('payload instance name that does not match the token is rejected and nothin
     expect(CrossTenant::run(fn () => WebhookEvent::count()))->toBe(0);
 });
 
-test('raw event is stored without the apikey, normalized and queued', function () {
+test('raw event is stored without the apikey or the webhook token, normalized and queued', function () {
     Queue::fake();
 
     postWebhook($this->instance, evolutionFixture('connection.update.open', $this->instance, ['event' => 'CONNECTION_UPDATE']))->assertOk();
@@ -46,9 +46,24 @@ test('raw event is stored without the apikey, normalized and queued', function (
     expect($event->event)->toBe('connection.update')
         ->and($event->instance_id)->toBe($this->instance->id)
         ->and($event->payload)->not->toHaveKey('apikey')
-        ->and(json_encode($event->payload))->not->toContain('instance-token-must-never-be-stored');
+        ->and(json_encode($event->payload))->not->toContain('instance-token-must-never-be-stored')
+        // Evolution echoes the webhook URL in `destination`, token included (seen on a paired number).
+        ->and($event->payload)->not->toHaveKey('destination')
+        ->and(json_encode($event->payload))->not->toContain($this->instance->webhook_token);
 
     Queue::assertPushed(ProcessWebhookEvent::class, fn ($job) => $job->tenantId === $this->tenant->id && $job->webhookEventId === $event->id);
+});
+
+test('events stored before the fix lose the echoed webhook URL', function () {
+    $event = asTenant($this->tenant, fn () => WebhookEvent::create([
+        'instance_id' => $this->instance->id,
+        'event' => 'connection.update',
+        'payload' => ['event' => 'connection.update', 'destination' => 'http://app.test/webhooks/evolution/'.$this->instance->webhook_token],
+    ]));
+
+    (require database_path('migrations/2026_12_09_000100_strip_webhook_destination_from_stored_events.php'))->up();
+
+    expect(asTenant($this->tenant, fn () => $event->fresh()->payload))->toBe(['event' => 'connection.update']);
 });
 
 test('qrcode.updated caches the QR per tenant and instance', function () {
@@ -61,13 +76,21 @@ test('qrcode.updated caches the QR per tenant and instance', function () {
 test('connection.update open marks connected with the paired number, close disconnects', function () {
     postWebhook($this->instance, evolutionFixture('connection.update.open', $this->instance))->assertOk();
 
+    // On the first pairing Evolution does not know the account name yet: no profileName.
     $fresh = asTenant($this->tenant, fn () => Instance::find($this->instance->id));
     expect($fresh->status)->toBe(InstanceStatus::Connected)
         ->and($fresh->phone_number)->toBe('5511987654321')
-        ->and($fresh->profile_name)->toBe('Loja Exemplo');
+        ->and($fresh->profile_name)->toBeNull();
 
     postWebhook($this->instance, evolutionFixture('connection.update.close', $this->instance))->assertOk();
     expect(asTenant($this->tenant, fn () => Instance::find($this->instance->id))->status)->toBe(InstanceStatus::Disconnected);
+
+    // On a reconnection it may come, and is kept.
+    $payload = evolutionFixture('connection.update.open', $this->instance);
+    $payload['data']['profileName'] = 'Loja Exemplo';
+    postWebhook($this->instance, $payload)->assertOk();
+
+    expect(asTenant($this->tenant, fn () => Instance::find($this->instance->id))->profile_name)->toBe('Loja Exemplo');
 });
 
 test('a number already connected anywhere on the platform is refused and the new pairing is logged out', function () {

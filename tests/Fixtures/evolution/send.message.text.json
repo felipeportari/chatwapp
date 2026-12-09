@@ -10,16 +10,24 @@
         "pushName": "Você",
         "status": "PENDING",
         "message": {
-            "conversation": "Olá! Em que posso ajudar?",
-            "messageContextInfo": {
-                "deviceListMetadataVersion": 2
+            "conversation": "Olá! Em que posso ajudar?"
+        },
+        "contextInfo": {
+            "mentionedJid": [],
+            "groupMentions": [],
+            "disappearingMode": {
+                "initiator": 0
+            },
+            "ephemeralSettingTimestamp": {
+                "low": 1796600000,
+                "high": 0,
+                "unsigned": false
             }
         },
-        "contextInfo": null,
         "messageType": "conversation",
         "messageTimestamp": 1796688000,
         "instanceId": "4d99ce76-8b2b-47c4-8d73-769f180d7d5b",
-        "source": "unknown"
+        "source": "web"
     },
     "destination": "http://host.docker.internal:8000/webhooks/evolution/{{token}}",
     "date_time": "2026-12-07T21:30:00.000Z",

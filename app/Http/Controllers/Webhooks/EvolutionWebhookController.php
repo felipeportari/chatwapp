@@ -50,8 +50,9 @@ class EvolutionWebhookController extends Controller
         $stored = $context->run($instance->tenant_id, fn () => WebhookEvent::create([
             'instance_id' => $instance->id,
             'event' => $event,
-            // The envelope's apikey is the instance token: never persist it.
-            'payload' => Arr::except($payload, ['apikey']),
+            // Never persist secrets: the envelope's apikey is the instance token, and
+            // `destination` echoes the webhook URL with the webhook token in it.
+            'payload' => Arr::except($payload, ['apikey', 'destination']),
         ]));
 
         ProcessWebhookEvent::dispatch($instance->tenant_id, $stored->id);
