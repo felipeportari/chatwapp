@@ -19,6 +19,16 @@ class AttendanceStats extends StatsOverviewWidget
 
     protected ?string $pollingInterval = '30s';
 
+    /**
+     * Two cards per row on phones instead of a tall single column.
+     *
+     * @return array<string, ?int>
+     */
+    protected function getColumns(): array
+    {
+        return ['default' => 2, '@xl' => 3, '!@lg' => 3];
+    }
+
     protected function getStats(): array
     {
         [$from, $to] = $this->period();

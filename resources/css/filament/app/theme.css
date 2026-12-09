@@ -5,3 +5,34 @@
 @source '../../../../resources/views/livewire/**/*';
 @source '../../../../resources/views/components/**/*';
 @source '../../../../resources/js/filament/**/*';
+
+/*
+ * Inbox: the page takes exactly the screen below the topbar and the panes
+ * scroll inside it, so the composer never falls below the fold.
+ */
+.fi-page.cw-inbox-page {
+    & .fi-page-header-main-ctn {
+        @apply h-[calc(100dvh-var(--topbar-height))] min-h-[26rem] gap-y-4 py-4 md:gap-y-6 md:py-6 lg:gap-y-8 lg:py-8;
+    }
+
+    & .fi-page-main,
+    & .fi-page-content {
+        @apply flex min-h-0 flex-1 flex-col;
+    }
+
+    /* Phones and tablets: an open conversation takes the page title's place. */
+    &.cw-inbox-open {
+        & .fi-header {
+            @apply max-lg:hidden;
+        }
+
+        & .fi-page-header-main-ctn {
+            @apply max-md:py-0;
+        }
+    }
+}
+
+/* Stat cards sit two per row on phones: tighter padding there. */
+.fi-wi-stats-overview-stat {
+    @apply max-sm:p-4;
+}

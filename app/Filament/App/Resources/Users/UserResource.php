@@ -73,9 +73,9 @@ class UserResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')->label('Nome')->searchable()->sortable(),
-                TextColumn::make('email')->label('E-mail')->searchable(),
+                TextColumn::make('email')->label('E-mail')->searchable()->visibleFrom('md'),
                 TextColumn::make('role')->label('Papel')->badge(),
-                TextColumn::make('departments.name')->label('Setores')->badge()->color('gray'),
+                TextColumn::make('departments.name')->label('Setores')->badge()->color('gray')->visibleFrom('lg'),
             ])
             ->defaultSort('name')
             ->filters([

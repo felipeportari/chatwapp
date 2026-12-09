@@ -6,8 +6,8 @@
             <p class="text-sm text-gray-500 dark:text-gray-400">Você já pode fechar esta janela.</p>
         </div>
     @elseif ($qrCode)
-        <div class="rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-950/5">
-            <img src="{{ $qrCode }}" alt="QR Code para conectar o WhatsApp" class="h-64 w-64" />
+        <div class="max-w-full rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-950/5">
+            <img src="{{ $qrCode }}" alt="QR Code para conectar o WhatsApp" class="aspect-square h-auto w-64 max-w-full" />
         </div>
         <p class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
             <x-filament::loading-indicator class="h-4 w-4" />
@@ -16,7 +16,7 @@
     @elseif ($error)
         <p class="text-center text-sm text-danger-600 dark:text-danger-400">{{ $error }}</p>
     @else
-        <div class="flex h-64 w-64 items-center justify-center">
+        <div class="flex aspect-square w-64 max-w-full items-center justify-center">
             <x-filament::loading-indicator class="h-10 w-10 text-primary-500" />
         </div>
         <p class="text-sm text-gray-500 dark:text-gray-400">Gerando QR Code…</p>

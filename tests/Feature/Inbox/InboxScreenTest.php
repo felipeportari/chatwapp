@@ -61,6 +61,26 @@ test('the chat page renders for every role', function (string $role) {
     Livewire::test(Inbox::class)->assertOk();
 })->with(['agent', 'supervisor']);
 
+test('an open conversation switches the page to the full-height chat layout', function () {
+    Queue::fake();
+    $this->actingAs($this->agent);
+
+    $this->get(Inbox::getUrl())->assertOk()->assertSee('cw-inbox-closed')->assertDontSee('cw-inbox-open');
+
+    // Below the widest screens the contact panel is a drawer, opened from the chat header.
+    $this->get(Inbox::getUrl(['c' => $this->waiting->id]))->assertOk()
+        ->assertSee('cw-inbox-open')
+        ->assertSee('inbox-contact-panel');
+});
+
+test('the connection filter only appears when there is a connection to choose', function () {
+    $this->actingAs($this->agent);
+    Livewire::test(ConversationList::class)->assertDontSee('Todas as conexões');
+
+    makeInstance($this->tenant, [], fn ($f) => $f->connected('5511900000009'));
+    Livewire::test(ConversationList::class)->assertSee('Todas as conexões');
+});
+
 test('the queue tab lists waiting conversations of the user departments only', function () {
     $this->actingAs($this->agent);
     Livewire::test(ConversationList::class)

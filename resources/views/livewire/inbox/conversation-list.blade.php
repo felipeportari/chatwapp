@@ -45,17 +45,35 @@
         @endforeach
     </div>
 
-    <div class="space-y-2 border-b border-gray-200 p-3 dark:border-white/10">
-        <x-filament::input.wrapper prefix-icon="heroicon-m-magnifying-glass">
-            <x-filament::input
-                type="search"
-                wire:model.live.debounce.400ms="search"
-                placeholder="Nome, telefone ou protocolo"
-                autocomplete="off"
-            />
-        </x-filament::input.wrapper>
+    @php
+        $activeFilters = collect([$departmentId, $instanceId, $tagId])->filter()->count();
+        $showInstances = $instances->count() > 1 || $instanceId;
+    @endphp
 
-        <div class="grid grid-cols-2 gap-2">
+    {{-- The filters fold behind a button (the list is narrow at every size); they start open when one is in use. --}}
+    <div class="space-y-2 border-b border-gray-200 p-3 dark:border-white/10" x-data="{ filters: @js($activeFilters > 0) }">
+        <div class="flex items-center gap-2">
+            <x-filament::input.wrapper prefix-icon="heroicon-m-magnifying-glass" class="min-w-0 flex-1">
+                <x-filament::input
+                    type="search"
+                    wire:model.live.debounce.400ms="search"
+                    placeholder="Nome, telefone ou protocolo"
+                    autocomplete="off"
+                />
+            </x-filament::input.wrapper>
+
+            <x-filament::icon-button
+                icon="heroicon-m-funnel"
+                color="gray"
+                label="Filtros"
+                tooltip="Filtros"
+                :badge="$activeFilters ?: null"
+                x-on:click="filters = ! filters"
+                x-bind:aria-expanded="filters"
+            />
+        </div>
+
+        <div class="grid gap-2" x-cloak x-show="filters">
             <x-filament::input.wrapper>
                 <x-filament::input.select wire:model.live="departmentId" aria-label="Setor">
                     <option value="">Todos os setores</option>
@@ -65,21 +83,24 @@
                 </x-filament::input.select>
             </x-filament::input.wrapper>
 
-            <x-filament::input.wrapper>
-                <x-filament::input.select wire:model.live="instanceId" aria-label="Conexão">
-                    <option value="">Todas as conexões</option>
-                    @foreach ($instances as $id => $label)
-                        <option value="{{ $id }}">{{ $label }}</option>
-                    @endforeach
-                </x-filament::input.select>
-            </x-filament::input.wrapper>
-
             @if ($tags->isNotEmpty())
-                <x-filament::input.wrapper class="col-span-2">
+                <x-filament::input.wrapper>
                     <x-filament::input.select wire:model.live="tagId" aria-label="Etiqueta">
                         <option value="">Todas as etiquetas</option>
                         @foreach ($tags as $id => $name)
                             <option value="{{ $id }}">{{ $name }}</option>
+                        @endforeach
+                    </x-filament::input.select>
+                </x-filament::input.wrapper>
+            @endif
+
+            {{-- With a single connection this filter has nothing to choose. --}}
+            @if ($showInstances)
+                <x-filament::input.wrapper>
+                    <x-filament::input.select wire:model.live="instanceId" aria-label="Conexão">
+                        <option value="">Todas as conexões</option>
+                        @foreach ($instances as $id => $label)
+                            <option value="{{ $id }}">{{ $label }}</option>
                         @endforeach
                     </x-filament::input.select>
                 </x-filament::input.wrapper>

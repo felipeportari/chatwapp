@@ -12,7 +12,7 @@
                     <thead>
                         <tr class="text-start text-xs text-gray-500 dark:text-gray-400">
                             @foreach ($columns as $index => $column)
-                                <th @class(['px-2 pb-2 font-medium', 'text-start' => $index === 0, 'text-end' => $index > 0])>{{ $column }}</th>
+                                <th @class(['whitespace-nowrap px-2 pb-2 font-medium', 'text-start' => $index === 0, 'text-end' => $index > 0])>{{ $column }}</th>
                             @endforeach
                         </tr>
                     </thead>

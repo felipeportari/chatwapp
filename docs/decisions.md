@@ -284,3 +284,11 @@ Decisões pequenas tomadas durante a implementação. Cada item diz o que foi de
     com telefone, o app grava o lid nesse contato (com as regras da resolução de contatos, inclusive a fusão
     com um contato só-lid da mesma empresa). Assim, uma mensagem que chegue depois só com o lid não cria um
     segundo contato. O lid aprendido fica na empresa que recebeu o status.
+83. **Tela de atendimento responsiva.** A página ocupa exatamente a altura da tela abaixo da barra superior
+    (classes `cw-inbox-*` no tema), e só as colunas rolam, então o campo de mensagem nunca fica fora da tela.
+    Em celular e tablet a conversa aberta substitui o título da página. O painel do contato é coluna só a
+    partir de 1536px (`2xl`), porque com o menu lateral aberto três colunas deixavam a conversa com ~300px;
+    abaixo disso ele abre por cima da conversa, pelo botão "Dados do contato". "Assumir" fica no rodapé
+    abaixo de 1280px. Os filtros da lista ficam recolhidos num botão (abrem sozinhos quando há filtro ativo)
+    e o filtro de conexão só aparece quando a empresa tem mais de uma. Nas tabelas, colunas secundárias
+    somem em telas pequenas (`visibleFrom`).

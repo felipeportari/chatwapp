@@ -78,9 +78,9 @@ class TenantResource extends Resource
                     ->label('Usuários')
                     ->counts('users')
                     ->formatStateUsing(fn (int $state, Tenant $record) => "{$state} / {$record->max_users}"),
-                TextColumn::make('max_instances')->label('Conexões (máx.)'),
+                TextColumn::make('max_instances')->label('Conexões (máx.)')->visibleFrom('md'),
                 TextColumn::make('timezone')->label('Fuso')->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('created_at')->label('Criada em')->dateTime('d/m/Y H:i')->sortable(),
+                TextColumn::make('created_at')->label('Criada em')->dateTime('d/m/Y H:i')->sortable()->visibleFrom('lg'),
             ])
             ->defaultSort('name')
             ->filters([

@@ -36,10 +36,10 @@ class ConnectionsStatus extends TableWidget
             ->emptyStateHeading('Nenhuma conexão cadastrada')
             ->columns([
                 TextColumn::make('label')->label('Conexão')->weight('medium'),
-                TextColumn::make('phone_number')->label('Número')->formatStateUsing(fn (?string $state) => $state ? Contact::formatPhone($state) : null)->placeholder('—'),
-                TextColumn::make('department.name')->label('Setor padrão'),
+                TextColumn::make('phone_number')->label('Número')->formatStateUsing(fn (?string $state) => $state ? Contact::formatPhone($state) : null)->placeholder('—')->visibleFrom('md'),
+                TextColumn::make('department.name')->label('Setor padrão')->visibleFrom('lg'),
                 TextColumn::make('status')->label('Status')->badge(),
-                TextColumn::make('connected_at')->label('Conectada desde')->since()->placeholder('—'),
+                TextColumn::make('connected_at')->label('Conectada desde')->since()->placeholder('—')->visibleFrom('lg'),
             ]);
     }
 }

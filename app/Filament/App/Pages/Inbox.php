@@ -14,6 +14,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Support\Components\Attributes\Unexposed;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
@@ -60,6 +61,18 @@ class Inbox extends Page
     public function closeConversation(): void
     {
         $this->conversationId = null;
+    }
+
+    /**
+     * Hooks for the theme: the page fills the screen below the topbar, and on
+     * small screens an open conversation takes the page title's place.
+     *
+     * @return array<string>
+     */
+    #[Unexposed]
+    public function getPageClasses(): array
+    {
+        return ['cw-inbox-page', $this->conversationId ? 'cw-inbox-open' : 'cw-inbox-closed'];
     }
 
     protected function getHeaderActions(): array

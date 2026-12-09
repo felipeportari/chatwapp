@@ -39,7 +39,7 @@ class TenantUsage extends TableWidget
                     ->label('Conexões')
                     ->formatStateUsing(fn (int $state, Tenant $record) => "{$state} / {$record->max_instances}")
                     ->color(fn (int $state, Tenant $record) => $state >= $record->max_instances ? 'warning' : null),
-                TextColumn::make('messages_30d_count')->label('Mensagens (30 dias)')->numeric(thousandsSeparator: '.')->sortable(),
+                TextColumn::make('messages_30d_count')->label('Mensagens (30 dias)')->numeric(thousandsSeparator: '.')->sortable()->visibleFrom('md'),
             ]);
     }
 }

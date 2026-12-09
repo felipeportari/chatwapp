@@ -3,7 +3,28 @@
     use App\Support\InboxTime;
 @endphp
 
-<aside class="hidden min-h-0 flex-col overflow-y-auto border-s border-gray-200 xl:flex dark:border-white/10">
+{{-- A column on wide screens; below 2xl a drawer over the chat, opened from the chat header. --}}
+<div
+    class="contents"
+    x-data="{ open: false }"
+    x-on:inbox-contact-panel.window="open = true"
+    x-on:keydown.escape.window="open = false"
+>
+<div x-cloak x-show="open" x-transition.opacity class="fixed inset-0 z-40 bg-gray-950/50 2xl:hidden dark:bg-gray-950/75" x-on:click="open = false" aria-hidden="true"></div>
+
+<aside
+    class="min-h-0 flex-col overflow-y-auto border-s border-gray-200 bg-white max-2xl:hidden 2xl:flex dark:border-white/10 dark:bg-gray-900"
+    x-bind:class="{
+        'max-2xl:hidden': ! open,
+        'max-2xl:fixed max-2xl:inset-y-0 max-2xl:end-0 max-2xl:z-50 max-2xl:flex max-2xl:w-full max-2xl:max-w-sm max-2xl:shadow-xl': open,
+    }"
+    aria-label="Dados do contato"
+>
+    <div class="flex items-center justify-between gap-2 border-b border-gray-200 px-4 py-3 2xl:hidden dark:border-white/10">
+        <p class="text-sm font-semibold text-gray-950 dark:text-white">Dados do contato</p>
+        <x-filament::icon-button icon="heroicon-m-x-mark" color="gray" label="Fechar" x-on:click="open = false" />
+    </div>
+
     <div class="flex flex-col items-center gap-2 border-b border-gray-200 px-4 py-5 text-center dark:border-white/10">
         <x-inbox.avatar :contact="$contact" size="h-16 w-16 text-lg" />
         <p class="text-sm font-semibold text-gray-950 dark:text-white">{{ $contact->display_name }}</p>
@@ -86,3 +107,4 @@
         </div>
     @endif
 </aside>
+</div>

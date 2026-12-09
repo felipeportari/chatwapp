@@ -84,9 +84,10 @@ class ContactResource extends Resource
                 TextColumn::make('tags.name')
                     ->label('Etiquetas')
                     ->badge()
-                    ->color(fn (string $state, Contact $record) => $record->tags->firstWhere('name', $state)->color ?? 'gray'),
-                TextColumn::make('conversations_count')->label('Atendimentos')->sortable(),
-                TextColumn::make('conversations_max_last_message_at')->label('Última mensagem')->since()->sortable()->placeholder('—'),
+                    ->color(fn (string $state, Contact $record) => $record->tags->firstWhere('name', $state)->color ?? 'gray')
+                    ->visibleFrom('lg'),
+                TextColumn::make('conversations_count')->label('Atendimentos')->sortable()->visibleFrom('lg'),
+                TextColumn::make('conversations_max_last_message_at')->label('Última mensagem')->since()->sortable()->placeholder('—')->visibleFrom('md'),
             ])
             ->defaultSort('conversations_max_last_message_at', 'desc')
             ->filters([

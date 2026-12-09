@@ -100,9 +100,11 @@ class Settings extends Page
                             ->live(),
                         Grid::make(1)
                             ->visible(fn (Get $get) => (bool) $get('business_hours.enabled'))
-                            ->schema(collect(BusinessHours::DAYS)->map(fn (string $label, int $day) => Grid::make(['default' => 1, 'sm' => 3])
+                            // Phones: the day on one row, opening and closing side by side below it.
+                            ->schema(collect(BusinessHours::DAYS)->map(fn (string $label, int $day) => Grid::make(['default' => 2, 'sm' => 3])
                                 ->schema([
-                                    Toggle::make("business_hours.days.{$day}.open")->label($label)->inline(false)->live(),
+                                    Toggle::make("business_hours.days.{$day}.open")->label($label)->inline(false)->live()
+                                        ->columnSpan(['default' => 2, 'sm' => 1]),
                                     TimePicker::make("business_hours.days.{$day}.from")
                                         ->label('Abre às')
                                         ->seconds(false)

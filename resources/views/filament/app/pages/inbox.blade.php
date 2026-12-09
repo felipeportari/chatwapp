@@ -1,8 +1,8 @@
 <x-filament-panels::page>
     <div
         @class([
-            'grid h-[calc(100dvh-11rem)] min-h-[34rem] grid-cols-1 overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10',
-            'lg:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[22rem_minmax(0,1fr)_19rem]' => $conversationId,
+            'grid min-h-0 flex-1 grid-cols-1 overflow-hidden bg-white shadow-sm ring-1 ring-gray-950/5 max-md:-mx-4 md:rounded-xl dark:bg-gray-900 dark:ring-white/10',
+            'lg:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[22rem_minmax(0,1fr)] 2xl:grid-cols-[22rem_minmax(0,1fr)_20rem]' => $conversationId,
             'lg:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[22rem_minmax(0,1fr)]' => ! $conversationId,
         ])
     >

@@ -17,7 +17,7 @@
     x-on:inbox-thread-sent.window="$nextTick(() => toBottom(true))"
     wire:poll.60s="refreshThread"
 >
-    <header class="flex items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-white/10">
+    <header class="flex items-center gap-2 border-b border-gray-200 px-3 py-3 sm:gap-3 sm:px-4 dark:border-white/10">
         <button type="button" class="-ms-1 rounded-lg p-1 text-gray-500 hover:bg-gray-100 lg:hidden dark:hover:bg-white/5" wire:click="$parent.closeConversation()" aria-label="Voltar">
             <x-filament::icon icon="heroicon-m-arrow-left" class="h-5 w-5" />
         </button>
@@ -37,12 +37,23 @@
             </div>
         </div>
 
-        <div class="flex shrink-0 items-center gap-2">
+        <div class="flex shrink-0 items-center gap-1 sm:gap-2">
             @if ($canAssume)
-                <x-filament::button size="sm" icon="heroicon-m-hand-raised" wire:click="assume" wire:loading.attr="disabled">
+                {{-- Below xl the header is too narrow: this button lives in the footer instead. --}}
+                <x-filament::button size="sm" icon="heroicon-m-hand-raised" class="max-xl:hidden" wire:click="assume" wire:loading.attr="disabled">
                     Assumir
                 </x-filament::button>
             @endif
+
+            {{-- The contact panel is a column only on wide screens; below that it opens over the chat. --}}
+            <x-filament::icon-button
+                icon="heroicon-o-user-circle"
+                color="gray"
+                label="Dados do contato"
+                tooltip="Dados do contato"
+                class="2xl:hidden"
+                x-on:click="$dispatch('inbox-contact-panel')"
+            />
 
             {{-- Rendering an action does not check its visibility; the policy decides here. --}}
             @foreach ([$this->closeAction, $this->reopenAction] as $action)
@@ -223,7 +234,12 @@
                 Atendimento finalizado em {{ InboxTime::full($conversation->closed_at, $timezone) }}.
             @elseif ($conversation->status === ConversationStatus::Pending)
                 @if ($canAssume)
-                    Assuma o atendimento para responder.
+                    <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+                        <span>Assuma o atendimento para responder.</span>
+                        <x-filament::button size="sm" icon="heroicon-m-hand-raised" class="xl:hidden" wire:click="assume" wire:loading.attr="disabled">
+                            Assumir
+                        </x-filament::button>
+                    </div>
                 @else
                     Esta conversa está aguardando atendimento.
                 @endif

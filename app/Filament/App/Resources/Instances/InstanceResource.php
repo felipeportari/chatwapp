@@ -61,14 +61,14 @@ class InstanceResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('label')->label('Conexão')->searchable()->sortable()
+                TextColumn::make('label')->label('Conexão')->searchable()->sortable()->wrap()
                     ->description(fn (Instance $record) => $record->profile_name),
-                TextColumn::make('phone_number')->label('Número')->placeholder('—')
+                TextColumn::make('phone_number')->label('Número')->placeholder('—')->visibleFrom('md')
                     ->formatStateUsing(fn (?string $state) => $state ? '+'.$state : null),
-                TextColumn::make('status')->label('Status')->badge()
+                TextColumn::make('status')->label('Status')->badge()->wrap()
                     ->description(fn (Instance $record) => $record->last_error),
-                TextColumn::make('department.name')->label('Setor padrão'),
-                TextColumn::make('connected_at')->label('Conectada desde')->since()->placeholder('—'),
+                TextColumn::make('department.name')->label('Setor padrão')->visibleFrom('lg'),
+                TextColumn::make('connected_at')->label('Conectada desde')->since()->placeholder('—')->visibleFrom('lg'),
             ])
             ->poll('15s')
             ->recordActions([
