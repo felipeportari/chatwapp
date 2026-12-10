@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $tenant_id
  * @property string|null $name
  * @property string|null $push_name
+ * @property string|null $phonebook_name
  * @property string|null $phone
  * @property string|null $jid
  * @property string|null $lid
@@ -50,11 +51,17 @@ class Contact extends Model
     }
 
     /**
+     * Name shown in the app: typed by the team, else saved in the connected
+     * phone's address book, else the contact's own WhatsApp profile name.
+     *
      * @return Attribute<string, never>
      */
     protected function displayName(): Attribute
     {
-        return Attribute::get(fn () => $this->name ?: ($this->push_name ?: ($this->phone ? self::formatPhone($this->phone) : 'Contato sem número')));
+        return Attribute::get(fn () => $this->name
+            ?: $this->phonebook_name
+            ?: $this->push_name
+            ?: ($this->phone ? self::formatPhone($this->phone) : 'Contato sem número'));
     }
 
     /**

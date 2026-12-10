@@ -48,7 +48,8 @@ class ContactResource extends Resource
                 TextInput::make('name')
                     ->label('Nome')
                     ->maxLength(120)
-                    ->placeholder(fn (?Contact $record) => $record?->push_name ?: 'Nome do contato'),
+                    ->placeholder(fn (?Contact $record) => $record?->phonebook_name ?: ($record?->push_name ?: 'Nome do contato'))
+                    ->helperText('Em branco, vale o nome salvo na agenda do celular conectado ou, sem ele, o nome do perfil do WhatsApp.'),
                 Select::make('tags')
                     ->label('Etiquetas')
                     ->relationship('tags', 'name')
@@ -71,12 +72,13 @@ class ContactResource extends Resource
             ->columns([
                 TextColumn::make('display_name')
                     ->label('Nome')
-                    ->description(fn (Contact $record) => $record->name && $record->push_name && $record->name !== $record->push_name ? 'No WhatsApp: '.$record->push_name : null)
+                    ->description(fn (Contact $record) => $record->push_name && $record->push_name !== $record->display_name ? 'No WhatsApp: '.$record->push_name : null)
                     ->searchable(query: fn (Builder $query, string $search) => $query->where(fn (Builder $query) => $query
                         ->whereLike('name', "%{$search}%")
+                        ->orWhereLike('phonebook_name', "%{$search}%")
                         ->orWhereLike('push_name', "%{$search}%")
                         ->when(preg_replace('/\D/', '', $search), fn (Builder $query, string $digits) => $query->orWhere('phone', 'like', "%{$digits}%"))))
-                    ->sortable(['name', 'push_name']),
+                    ->sortable(['name', 'phonebook_name', 'push_name']),
                 TextColumn::make('phone')
                     ->label('Telefone')
                     ->formatStateUsing(fn (?string $state) => $state ? Contact::formatPhone($state) : null)

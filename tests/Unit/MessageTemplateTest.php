@@ -23,6 +23,14 @@ test('the WhatsApp name is used when the contact has no saved name', function ()
     expect(MessageTemplate::render('Oi {{nome}}', templateConversation(null, 'Mari')))->toBe('Oi Mari');
 });
 
+test('the name saved in the phone address book is never sent to the customer', function () {
+    $conversation = templateConversation(null, 'Mari');
+    $conversation->contact->phonebook_name = 'Mari - cobrança atrasada';
+
+    expect($conversation->contact->display_name)->toBe('Mari - cobrança atrasada')
+        ->and(MessageTemplate::render('Oi {{nome}}', $conversation))->toBe('Oi Mari');
+});
+
 test('missing values leave tidy punctuation', function (string $template, string $expected) {
     expect(MessageTemplate::render($template, templateConversation(null)))->toBe($expected);
 })->with([

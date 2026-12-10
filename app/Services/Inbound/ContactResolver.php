@@ -96,6 +96,7 @@ class ContactResolver
 
         $keep->lid ??= $remove->lid;
         $keep->push_name ??= $remove->push_name;
+        $keep->phonebook_name ??= $remove->phonebook_name;
         $keep->avatar_url ??= $remove->avatar_url;
         $keep->notes = trim(implode("\n", array_filter([$keep->notes, $remove->notes]))) ?: null;
 

@@ -156,7 +156,7 @@ class ConversationList extends Component
 
             $query->where(function (Builder $q) use ($like, $digits) {
                 $q->whereHas('contact', function (Builder $c) use ($like, $digits) {
-                    $c->whereLike('name', $like)->orWhereLike('push_name', $like);
+                    $c->whereLike('name', $like)->orWhereLike('phonebook_name', $like)->orWhereLike('push_name', $like);
 
                     if ($digits !== '' && strlen($digits) >= 4) {
                         $c->orWhere('phone', 'like', "%{$digits}%");

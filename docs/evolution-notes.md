@@ -167,9 +167,11 @@ O handler aceita também um objeto.
 
 - Ao parear chega a agenda inteira do celular, **grupos incluídos** (`@g.us`), em vários `contacts.upsert`
   com `profilePicUrl: null`; logo depois, `contacts.update` com a mesma lista e a foto buscada. ✅
-- `pushName` aqui é `contact.name || contact.verifiedName || dígitos do número` 📄: o nome **da agenda do
-  celular conectado**, não o nome do perfil. O app só atualiza a foto de contatos que já existem
-  (decisão 81).
+- `pushName` aqui mistura fontes. No `contacts.upsert` do pareamento é `contact.name || verifiedName ||
+  dígitos` 📄 (o nome **da agenda do celular conectado**), mas a sincronização de histórico manda
+  `name ?? notify`, ou seja, o nome do perfil quando o número não está na agenda. Depois, a cada mensagem
+  recebida, chegam `contacts.update` de um item só, ora com o nome da agenda, ora com o do perfil. ✅ O app
+  guarda como nome da agenda só um nome diferente do perfil e que não seja só dígitos (decisão 84).
 - Durante essa sincronização a Evolution registra erros internos `[OnWhatsappCache] PrismaClientKnownRequestError`
   no próprio log. Não afetam os webhooks.
 

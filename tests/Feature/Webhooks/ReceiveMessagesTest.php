@@ -327,7 +327,7 @@ test('revoked messages are flagged, not removed', function () {
         ->and($message->preview())->toBe('🚫 Mensagem apagada');
 });
 
-test('contact events only refresh the photo of known contacts', function () {
+test('contact events give known contacts the name saved in the phone and their photo', function () {
     // Pairing sends the phone's whole address book, groups included: none of it becomes a contact.
     receive($this->instance, 'contacts.upsert');
     receive($this->instance, 'contacts.update');
@@ -337,10 +337,41 @@ test('contact events only refresh the photo of known contacts', function () {
     receive($this->instance, 'contacts.upsert');
     receive($this->instance, 'contacts.update');
 
-    // Their pushName is the address-book name (or just the digits): the profile name from messages stays.
     $contact = inTenant(fn () => Contact::sole());
-    expect($contact->push_name)->toBe('Maria Cliente')
+    expect($contact->push_name)->toBe('Maria Cliente') // her own profile name, from the message
+        ->and($contact->phonebook_name)->toBe('Maria (agenda do celular)')
+        ->and($contact->display_name)->toBe('Maria (agenda do celular)')
         ->and($contact->avatar_url)->toBe('https://pps.whatsapp.net/v/t61.24694-24/avatar.jpg');
+
+    // A name typed by the team still wins.
+    inTenant(fn () => $contact->update(['name' => 'Maria Souza']));
+    expect(inTenant(fn () => $contact->fresh()->display_name))->toBe('Maria Souza');
+});
+
+test('a contact event with the profile name or only digits is not taken as the saved name', function (string $pushName) {
+    receive($this->instance, 'messages.upsert.text'); // profile name "Maria Cliente"
+    receive($this->instance, 'contacts.update', ['data.0.pushName' => $pushName]);
+
+    expect(inTenant(fn () => Contact::sole()->phonebook_name))->toBeNull();
+})->with(['profile name' => 'Maria Cliente', 'same name, other case' => ' maria cliente ', 'digits' => '5511912345678', 'formatted number' => '+55 (11) 91234-5678']);
+
+test('the saved name is only learned once the profile name is known', function () {
+    // A contact we wrote to first has no profile name yet: an event name could be either.
+    inTenant(fn () => Contact::factory()->create(['jid' => '5511912345678@s.whatsapp.net', 'phone' => '5511912345678', 'push_name' => null]));
+
+    receive($this->instance, 'contacts.update');
+
+    expect(inTenant(fn () => Contact::sole()->phonebook_name))->toBeNull();
+});
+
+test('stored contact events fill the saved name of existing contacts', function () {
+    receive($this->instance, 'messages.upsert.text');
+    receive($this->instance, 'contacts.upsert');
+    inTenant(fn () => Contact::query()->update(['phonebook_name' => null])); // as before the column existed
+
+    (require database_path('migrations/2026_12_09_000300_backfill_contact_phonebook_names.php'))->up();
+
+    expect(inTenant(fn () => Contact::sole()->phonebook_name))->toBe('Maria (agenda do celular)');
 });
 
 test('a suspended company keeps receiving messages', function () {

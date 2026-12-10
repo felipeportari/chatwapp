@@ -274,7 +274,7 @@ Decisões pequenas tomadas durante a implementação. Cada item diz o que foi de
     contém o token do webhook. O controller remove `destination` (além de `apikey`) antes de gravar em
     `webhook_events`, e uma migração limpou os eventos já gravados. O `date_time` do envelope continua guardado,
     mas não é usado: vem no horário local do container com sufixo `Z`.
-81. **Eventos de contato só atualizam a foto** (ajusta a 39). No `contacts.upsert`/`contacts.update` o `pushName`
+81. **Eventos de contato só atualizam a foto** (ajusta a 39; **substituída pela 84**). No `contacts.upsert`/`contacts.update` o `pushName`
     é o nome da agenda do celular conectado (ou o nome verificado, ou só os dígitos), não o nome que o cliente
     escolheu. Gravar isso mostraria a agenda do aparelho no app. O nome do perfil continua vindo das mensagens.
     Ao parear, a Evolution manda a agenda inteira, grupos incluídos; nada disso vira contato.
@@ -292,3 +292,12 @@ Decisões pequenas tomadas durante a implementação. Cada item diz o que foi de
     abaixo de 1280px. Os filtros da lista ficam recolhidos num botão (abrem sozinhos quando há filtro ativo)
     e o filtro de conexão só aparece quando a empresa tem mais de uma. Nas tabelas, colunas secundárias
     somem em telas pequenas (`visibleFrom`).
+84. **Nome salvo na agenda do celular** (substitui a 81). A empresa quer ver os clientes com o nome que salvou
+    no celular conectado. Ele fica num campo próprio (`contacts.phonebook_name`), e o nome mostrado segue a
+    ordem: nome digitado pela equipe > nome da agenda > nome do perfil do WhatsApp > número. Os eventos de
+    contato da Evolution não dizem de onde vem o `pushName` (agenda, nome verificado, perfil ou só os dígitos),
+    então só vale como nome da agenda um nome diferente do nome do perfil já conhecido e que não seja só número;
+    antes da primeira mensagem do contato (perfil desconhecido) nada é gravado. Continua valendo que a agenda não
+    cria contatos. O nome da agenda pode ser um apelido interno, então **nunca vai para o cliente**: `{{nome}}`
+    nas mensagens automáticas usa o nome digitado pela equipe ou o do perfil. Uma migração preencheu o campo a
+    partir dos eventos guardados (14 dias), sempre dentro da mesma empresa.

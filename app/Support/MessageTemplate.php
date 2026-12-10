@@ -23,6 +23,7 @@ class MessageTemplate
         $contact = $conversation->contact;
 
         $filled = strtr($text, [
+            // Not display_name: the phone's address-book name may be an internal label and is never sent.
             '{{nome}}' => (string) ($contact->name ?: $contact->push_name),
             '{{protocolo}}' => $conversation->protocol,
             '{{atendente}}' => (string) $agent?->name,

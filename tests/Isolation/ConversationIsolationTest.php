@@ -241,3 +241,29 @@ test('the per-user notification channel only authorizes that user', function () 
     expect(channelAllows($this->adminA, "App.Models.User.{$this->adminA->id}"))->toBeTrue()
         ->and(channelAllows($this->adminB, "App.Models.User.{$this->adminA->id}"))->toBeFalse();
 });
+
+test('a name saved in one company phone never names the same number in another company', function () {
+    Event::fake([ConversationUpdated::class, MessageUpdated::class]);
+    fakeEvolution();
+    $instanceA = makeInstance($this->tenantA, [], fn ($f) => $f->connected('5511900000002'));
+    $instanceB = makeInstance($this->tenantB, [], fn ($f) => $f->connected('5511900000001'));
+
+    // Both companies talk to the same person; only company B's phone has her saved.
+    receive($instanceA, 'messages.upsert.text');
+    receive($instanceB, 'messages.upsert.text');
+    receive($instanceB, 'contacts.upsert');
+
+    $contactA = asTenant($this->tenantA, fn () => Contact::where('jid', '5511912345678@s.whatsapp.net')->sole());
+    $contactB = asTenant($this->tenantB, fn () => Contact::where('jid', '5511912345678@s.whatsapp.net')->sole());
+
+    expect($contactB->phonebook_name)->toBe('Maria (agenda do celular)')
+        ->and($contactA->phonebook_name)->toBeNull()
+        ->and($contactA->display_name)->toBe('Maria Cliente');
+
+    // Filling the name from stored events keeps each company's events to itself too.
+    asTenant($this->tenantB, fn () => Contact::query()->update(['phonebook_name' => null]));
+    (require database_path('migrations/2026_12_09_000300_backfill_contact_phonebook_names.php'))->up();
+
+    expect(asTenant($this->tenantA, fn () => $contactA->fresh()->phonebook_name))->toBeNull()
+        ->and(asTenant($this->tenantB, fn () => $contactB->fresh()->phonebook_name))->toBe('Maria (agenda do celular)');
+});

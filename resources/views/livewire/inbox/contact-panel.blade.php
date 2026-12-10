@@ -31,6 +31,9 @@
         <p class="text-xs text-gray-500 dark:text-gray-400">
             {{ $contact->phone ? Contact::formatPhone($contact->phone) : 'Número oculto pelo WhatsApp' }}
         </p>
+        @if ($contact->phonebook_name && $contact->phonebook_name !== $contact->display_name)
+            <p class="text-xs text-gray-400">Na agenda do celular: {{ $contact->phonebook_name }}</p>
+        @endif
         @if ($contact->push_name && $contact->push_name !== $contact->display_name)
             <p class="text-xs text-gray-400">No WhatsApp: {{ $contact->push_name }}</p>
         @endif
@@ -42,7 +45,7 @@
         <label class="block space-y-1">
             <span class="text-xs text-gray-600 dark:text-gray-300">Nome</span>
             <x-filament::input.wrapper :valid="! $errors->has('name')" :disabled="! $canEdit">
-                <x-filament::input type="text" wire:model="name" maxlength="120" :placeholder="$contact->push_name ?: 'Nome do contato'" :disabled="! $canEdit" />
+                <x-filament::input type="text" wire:model="name" maxlength="120" :placeholder="$contact->phonebook_name ?: ($contact->push_name ?: 'Nome do contato')" :disabled="! $canEdit" />
             </x-filament::input.wrapper>
         </label>
 
